@@ -423,3 +423,161 @@ test('every built-in exercise has a unique two-pose illustration and text cues o
     'Press without snapping your knees straight.',
   ]);
 }, 'allow'));
+
+test('editing a goal rejects a nonfinite weight without changing saved data', () => withPage(async page => {
+  await page.evaluate(() => {
+    enterWeightTracker();
+    showProgress('milestones');
+  });
+  const original = await page.evaluate(() => localStorage.getItem(STORAGE_KEY));
+  const dialogs = [];
+  page.on('dialog', dialog => {
+    dialogs.push(dialog.type());
+    return dialog.accept(dialog.type() === 'prompt' ? '1e309' : undefined);
+  });
+  await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
+  assert.deepEqual(dialogs, ['prompt', 'alert']);
+  assert.equal(await page.evaluate(() => localStorage.getItem(STORAGE_KEY)), original);
+  await page.reload();
+  assert.equal(await page.locator('#storageWarning').count(), 0);
+}));
+
+test('invalid goals can be recovered while keeping workouts, weigh-ins, and the original data', () => withPage(async page => {
+  const original = await page.evaluate(() => {
+    const fixture = {
+      ...db,
+      sessions: [{ date: '2026-01-01T12:00:00Z', exercises: [{ name: 'Leg Press', sets: [{ weight: 185, reps: 8 }] }] }],
+      weightTracking: { entries: [{ date: '2026-01-01', weight: 185, bodyFat: 20 }], milestones: [
+        { weight: 180, note: 'Valid goal' },
+        { weight: null, note: 'Original unreadable goal' },
+      ] },
+    };
+    const snapshot = JSON.stringify(fixture);
+    localStorage.setItem(STORAGE_KEY, snapshot);
+    return snapshot;
+  });
+  await page.reload();
+  await page.waitForFunction(() => writeAccess === 'owned');
+  const warning = page.locator('#storageWarning');
+  await warning.waitFor();
+  assert.match(await warning.textContent(), /Your workouts and weigh-ins are available/);
+  const recovery = await page.evaluate(() => ({
+    sessions: db.sessions.length,
+    entries: db.weightTracking.entries.length,
+    goals: db.weightTracking.milestones,
+    original: localStorage.getItem(STORAGE_KEY),
+  }));
+  assert.deepEqual(recovery, { sessions: 1, entries: 1, goals: [{ weight: 180, note: 'Valid goal' }], original });
+
+  const downloadReady = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download original data' }).click();
+  const download = await downloadReady;
+  assert.equal(await readFile(await download.path(), 'utf8'), original);
+  page.on('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Apply goal repair' }).click();
+  await page.reload();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem(STORAGE_KEY)));
+  const before = JSON.parse(original);
+  assert.deepEqual(saved.sessions, before.sessions);
+  assert.deepEqual(saved.weightTracking.entries, before.weightTracking.entries);
+  assert.deepEqual(saved.weightTracking.milestones, [before.weightTracking.milestones[0]]);
+  assert.equal(await warning.count(), 0);
+}));
+
+test('read-only tab warns before logging and cannot report an unsaved set as completed', () => withPage(async (page, context) => {
+  const second = await context.newPage();
+  await second.goto(origin);
+  const warning = second.locator('#storageWarning');
+  await warning.waitFor();
+  assert.match(await warning.textContent(), /This tab is read-only/);
+  await second.evaluate(() => {
+    enterWorkout('full');
+    saveDraftField('Leg Press', 0, 'weight', '210');
+    saveDraftField('Leg Press', 0, 'reps', '9');
+    confirmDraftSet('Leg Press', 0);
+  });
+  assert.match(await second.locator('#toast').textContent(), /Set could not be saved/);
+  const state = await second.evaluate(() => ({
+    draft: db.draftWorkout.exercises['Leg Press'].sets[0],
+    stored: JSON.parse(localStorage.getItem(STORAGE_KEY)).draftWorkout.exercises['Leg Press'].sets[0],
+    timerEnd,
+  }));
+  assert.equal(state.draft.confirmed, false);
+  assert.equal(state.draft.weight, '210');
+  assert.equal(state.stored.confirmed, false);
+  assert.equal(state.timerEnd, 0);
+}));
+
+test('a failed set confirmation preserves entered numbers and can be retried', () => withPage(async page => {
+  const state = await page.evaluate(() => {
+    enterWorkout('full');
+    db.settings.autoRest = false;
+    saveDraftField('Leg Press', 0, 'weight', '210');
+    saveDraftField('Leg Press', 0, 'reps', '9');
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = () => { throw new DOMException('Synthetic quota error', 'QuotaExceededError'); };
+    try {
+      confirmDraftSet('Leg Press', 0);
+    } finally {
+      Storage.prototype.setItem = setItem;
+    }
+    const failed = { ...db.draftWorkout.exercises['Leg Press'].sets[0] };
+    const warning = document.getElementById('storageWarning')?.textContent;
+    confirmDraftSet('Leg Press', 0);
+    return { failed, warning, stored: JSON.parse(localStorage.getItem(STORAGE_KEY)).draftWorkout.exercises['Leg Press'].sets[0] };
+  });
+  assert.equal(state.failed.confirmed, false);
+  assert.match(state.warning, /storage is unavailable or full/);
+  assert.deepEqual(state.stored, { weight: '210', reps: '9', prefilled: false, confirmed: true, touched: true });
+}));
+
+test('Finish Review reveals and focuses a hidden exercise without changing the preference', () => withPage(async page => {
+  await page.evaluate(() => {
+    enterWorkout('full');
+    db.settings.autoRest = false;
+    saveDraftField('Leg Press', 0, 'weight', '210');
+    saveDraftField('Leg Press', 0, 'reps', '9');
+    document.querySelector('[data-hide-body-part="Quads"]').click();
+    saveWorkout();
+  });
+  const card = page.locator('[data-current-exercise="Leg Press"]');
+  assert.equal(await card.count(), 0);
+  await page.getByRole('button', { name: 'Review sets', exact: true }).click();
+  await page.waitForFunction(() =>
+    document.activeElement?.matches('[data-exercise="Leg Press"][data-field="reps"]'));
+  assert.equal(await card.getAttribute('open'), '');
+  assert(await page.evaluate(() => db.hiddenFullGroups.includes('Quads')));
+  await card.locator('.set').first().locator('[data-confirm-exercise]').click();
+  await page.evaluate(() => { saveWorkout(); startAnotherWorkout(); });
+  assert.equal(await card.count(), 0);
+  assert(await page.evaluate(() => db.hiddenFullGroups.includes('Quads')));
+}));
+
+test('a same-date progress photo is kept on cancel and replaced on confirmation', () => withPage(async page => {
+  await page.evaluate(() => enterWeightTracker());
+  const choose = page.getByRole('button', { name: 'Add photo' });
+  const upload = page.locator('#rhPhotoInput');
+  const gallery = page.locator('#rhPhotoGallery img');
+  const status = page.locator('#rhPhotoStatus');
+  await upload.setInputFiles(resolve(root, 'icon-180.png'));
+  await gallery.waitFor();
+  const first = await gallery.getAttribute('src');
+
+  const prompts = [];
+  let replace = false;
+  page.on('dialog', dialog => {
+    prompts.push(dialog.message());
+    return replace ? dialog.accept() : dialog.dismiss();
+  });
+  await upload.setInputFiles(resolve(root, 'rep-harbor-180.png'));
+  await status.getByText('Replacement canceled. Your previous photo was kept.').waitFor();
+  assert.equal(await gallery.getAttribute('src'), first);
+  assert.equal(await choose.isEnabled(), true);
+  replace = true;
+  await upload.setInputFiles(resolve(root, 'rep-harbor-180.png'));
+  await page.waitForFunction(() => document.getElementById('rhPhotoStatus').textContent.startsWith('Photo replaced'));
+  await page.waitForFunction(previous => document.querySelector('#rhPhotoGallery img')?.src !== previous, first);
+  assert.equal(await gallery.count(), 1);
+  assert.equal(prompts.length, 2);
+  assert(prompts.every(message => message.includes('Replace the front photo')));
+}));
