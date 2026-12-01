@@ -1381,8 +1381,8 @@ class="chart"
 <script src="exercise-images.js?v=2"></script>
 <script src="shark.js?v=3"></script>
 <script src="weight.js?v=14"></script>
-<script src="milestones.js?v=2"></script>
-<script src="progress-photos.js?v=1"></script>
+<script src="milestones.js?v=3"></script>
+<script src="progress-photos.js?v=2"></script>
 <script>
 
 const BASE_MENU={
@@ -1510,6 +1510,8 @@ const STORAGE_KEY=
 let db;
 let storedSnapshot;
 let storageReadFailed = false;
+let recoveredGoalCount = 0;
+const readOnlyMessage = "Rep Harbor is open in another tab. Use that tab, or close it and reload this one.";
 let writeAccess = navigator.locks ? "pending" : "fallback";
 let releaseWriteLock;
 function claimWriteAccess() {
@@ -1518,6 +1520,7 @@ function claimWriteAccess() {
   navigator.locks.request("rep-harbor-data", { ifAvailable: true }, lock => {
     if (!lock) {
       writeAccess = "readOnly";
+      if (!storageReadFailed) showStorageWarning(readOnlyMessage);
       return;
     }
     writeAccess = "owned";
@@ -1541,7 +1544,16 @@ window.addEventListener("pageshow", claimWriteAccess);
 try {
   storedSnapshot = localStorage.getItem(STORAGE_KEY);
   db = JSON.parse(storedSnapshot);
-  if (db !== null && !validBackup(db)) throw new Error("Invalid saved data");
+  if (db !== null && !validBackup(db)) {
+    const goals = db?.weightTracking?.milestones;
+    if (!Array.isArray(goals)) throw new Error("Invalid saved data");
+    const validGoals = goals.filter(validMilestone);
+    const recovered = { ...db, weightTracking: { ...db.weightTracking, milestones: validGoals } };
+    if (validGoals.length === goals.length || !validBackup(recovered)) throw new Error("Invalid saved data");
+    storageReadFailed = true;
+    recoveredGoalCount = goals.length - validGoals.length;
+    db = recovered;
+  }
 } catch (error) {
   storageReadFailed = true;
   db = null;
@@ -1599,22 +1611,52 @@ db.draftWorkout=null;
 
 
 function showStorageWarning(message = "Phone storage is unavailable or full."){
- let banner=document.getElementById("storageWarning");
- if(!banner){
-  banner=document.createElement("div");
-  banner.id="storageWarning";
-  banner.setAttribute("role","alert");
-  banner.style.cssText="position:fixed;z-index:99999;top:env(safe-area-inset-top,0px);left:8px;right:8px;padding:14px;border-radius:10px;background:#7f1d1d;color:white;font-size:15px;box-shadow:0 4px 16px #0005";
-  banner.innerHTML='<strong>Changes may not be saved.</strong> <span></span> Download a backup from Settings before closing this app. <button type="button" id="storageWarningDismiss" style="margin-left:8px;padding:6px;color:#111;background:white;border-radius:6px">Dismiss</button>';
-  document.body.appendChild(banner);
-  banner.querySelector("button").addEventListener("click",()=>banner.remove());
- }
- banner.querySelector("span").textContent = message;
+  let banner = document.getElementById("storageWarning");
+  if (!banner) {
+    banner = document.createElement("div");
+    banner.id = "storageWarning";
+    banner.style.cssText = "position:fixed;z-index:99999;top:env(safe-area-inset-top,0px);left:8px;right:8px;padding:14px;border-radius:10px;background:#7f1d1d;color:white;font-size:15px;box-shadow:0 4px 16px #0005";
+    banner.innerHTML = '<p role="alert" style="margin:0"></p><div class="row" style="flex-wrap:wrap;margin-top:8px"><button type="button" class="secondary small" id="downloadOriginalData">Download original data</button><button type="button" class="secondary small" id="repairSavedGoals">Apply goal repair</button><button type="button" class="secondary small" id="storageWarningDismiss">Dismiss</button></div>';
+    document.body.appendChild(banner);
+    banner.querySelector("#storageWarningDismiss").onclick = () => banner.remove();
+    banner.querySelector("#downloadOriginalData").onclick = () => {
+      downloadBackup(storedSnapshot, "repharbor-original");
+      toast("Original data download started");
+    };
+    banner.querySelector("#repairSavedGoals").onclick = () => {
+      if (!confirm("Remove only the unreadable goals from the saved copy? You can download the original data first.")) return;
+      if (!validBackup(db)) {
+        toast("The repair could not be applied. Download the original data before retrying.");
+        return;
+      }
+      if (saveDB(db, { restoring: true })) {
+        updateDraftBanner();
+        toast("Saved data repaired");
+      }
+    };
+  }
+  let title = "Changes may not be saved.";
+  let guidance = "Download a backup from Settings before closing this app.";
+  if (storageReadFailed) {
+    title = "Saved data needs attention.";
+    guidance = typeof storedSnapshot === "string"
+      ? "Download the original data before restoring a backup or applying a repair."
+      : "Keep this tab open while you check your browser storage.";
+  } else if (writeAccess === "readOnly") {
+    title = "This tab is read-only.";
+    guidance = "You can still view your workouts.";
+  }
+  banner.querySelector("p").textContent = `${title} ${message} ${guidance}`;
+  banner.querySelector("#downloadOriginalData").hidden = !storageReadFailed || typeof storedSnapshot !== "string";
+  banner.querySelector("#repairSavedGoals").hidden = !recoveredGoalCount || !["owned", "fallback"].includes(writeAccess);
 }
+
 function saveDB(candidate = db, { restoring = false, quiet = false } = {}){
   try {
     if (storageReadFailed && !restoring) {
-      showStorageWarning("Existing data could not be opened and has been left in storage.");
+      showStorageWarning(recoveredGoalCount
+        ? `Your workouts and weigh-ins are available. ${recoveredGoalCount} unreadable goal${recoveredGoalCount === 1 ? " needs" : "s need"} repair before changes can be saved.`
+        : "Existing data could not be opened and has been left in storage.");
       return false;
     }
     if (localStorage.getItem(STORAGE_KEY) !== storedSnapshot) {
@@ -1623,13 +1665,14 @@ function saveDB(candidate = db, { restoring = false, quiet = false } = {}){
     }
     if (writeAccess === "pending") return false;
     if (writeAccess === "readOnly") {
-      if (!quiet) showStorageWarning("Rep Harbor is open in another tab. Use that tab, or close it and reload this one.");
+      if (!quiet) showStorageWarning(readOnlyMessage);
       return false;
     }
     const snapshot = JSON.stringify(candidate);
     if (snapshot !== storedSnapshot) localStorage.setItem(STORAGE_KEY, snapshot);
     storedSnapshot = snapshot;
     storageReadFailed = false;
+    recoveredGoalCount = 0;
     document.getElementById("storageWarning")?.remove();
     return true;
   } catch (error) {
@@ -1957,6 +2000,7 @@ return db.draftWorkout.exercises[ex];
 let workoutEditing=false;
 function toggleWorkoutEditor(){workoutEditing=!workoutEditing;document.body.classList.toggle("editing-workout",workoutEditing);renderWorkout();}
 const expandedCards=new Set();
+let reviewReveal = null;
 function addDraftSet(ex){
  const draft=getDraftExercise(ex);
  draft.sets.push({weight:"",reps:"",prefilled:false,confirmed:false});
@@ -2060,12 +2104,16 @@ return;
 }
 
 
-s.prefilled=false;
-
-s.confirmed=true;
-
-
-saveDB();
+const wasPrefilled = s.prefilled;
+s.prefilled = false;
+s.confirmed = true;
+if (!saveDB()) {
+  s.prefilled = wasPrefilled;
+  s.confirmed = false;
+  updateDraftBanner();
+  toast("Set could not be saved. Check the storage message and try again.");
+  return;
+}
 
 
 updateSetVisual(
@@ -2777,6 +2825,7 @@ function renderHiddenBodyParts(){
  el.style.display=el.hidden?"none":"block";
  el.querySelectorAll("[data-visible-group]").forEach(input=>input.onchange=()=>{
   const g=input.dataset.visibleGroup;
+  if (reviewReveal?.group === g) reviewReveal = null;
   db.hiddenFullGroups=input.checked?db.hiddenFullGroups.filter(x=>x!==g):[...new Set([...db.hiddenFullGroups,g])];
   saveDB();renderWorkout();
   document.getElementById("hiddenBodyParts").hidden=false;
@@ -2816,7 +2865,10 @@ const displayed=db.workoutMode==="split"
    const slots=db.splitSelected[group]?.length?db.splitSelected[group]:[""];
    return slots.map((_,slot)=>[group,MENU[group]||[],slot]);
   })
- :Object.entries(MENU).filter(([group])=>!db.hiddenFullGroups.includes(group)).map(([group,arr])=>[group,arr,0]);
+ :Object.entries(MENU).filter(([group]) =>
+   !db.hiddenFullGroups.includes(group) ||
+   (reviewReveal?.draft === db.draftWorkout && reviewReveal?.group === group))
+  .map(([group,arr])=>[group,arr,0]);
 
 if((db.workoutMode==="split"&&!db.splitGroups.length)||(db.workoutMode==="full"&&!db.selected.length&&!workoutEditing)){
  el.innerHTML='<div class="card muted">Tap Add / edit exercises to choose today’s movements.</div>';
@@ -3050,7 +3102,7 @@ ${logger}
 
 
 const hideButton=card.querySelector('[data-hide-body-part]');
-if(hideButton)hideButton.onclick=()=>{db.hiddenFullGroups=[...new Set([...db.hiddenFullGroups,group])];saveDB();renderWorkout();toast(groupLabel(group)+" hidden — use Show / hide body parts to restore");};
+if(hideButton)hideButton.onclick=()=>{if (reviewReveal?.group === group) reviewReveal = null;db.hiddenFullGroups=[...new Set([...db.hiddenFullGroups,group])];saveDB();renderWorkout();toast(groupLabel(group)+" hidden — use Show / hide body parts to restore");};
 card.querySelectorAll('select[data-group]').forEach(select=>{
  const button=document.createElement('button');button.type='button';button.className='secondary exercise-choice-button';button.textContent=current?`Change: ${current} ›`:'Choose exercise ›';button.setAttribute('aria-label',`Choose ${groupLabel(group)} exercise ${slot+1}`);button.setAttribute('aria-haspopup','dialog');button.onclick=()=>openExercisePicker(group,slot);select.replaceWith(button);
 });
@@ -3312,7 +3364,29 @@ toast(
 
 
 function pendingWorkoutSets(){return activeExercises().flatMap(ex=>(db.draftWorkout?.exercises?.[ex]?.sets||[]).map((set,index)=>({ex,index,set}))).filter(({set})=>!set.confirmed&&(set.touched||(!set.prefilled&&set.reps!==""))&&(set.weight!==""||set.reps!==""));}
-function reviewPendingSets(){document.getElementById('finishReview').close();if(workoutEditing)toggleWorkoutEditor();const first=pendingWorkoutSets()[0];if(!first)return;const card=Array.from(document.querySelectorAll('#workout>details')).find(card=>card.dataset.currentExercise===first.ex);if(card){card.open=true;requestAnimationFrame(()=>{const row=document.getElementById(`set-${safeId(first.ex)}-${first.index}`);row?.scrollIntoView({block:'center'});row?.querySelector('[data-field="reps"]')?.focus();});}}
+function reviewPendingSets(){
+  document.getElementById("finishReview").close();
+  const first = pendingWorkoutSets()[0];
+  if (!first) return;
+  const hiddenGroup = db.workoutMode === "full" &&
+    db.hiddenFullGroups.find(group => selectedForGroup(group) === first.ex);
+  if (hiddenGroup) reviewReveal = { group: hiddenGroup, draft: db.draftWorkout };
+  if (workoutEditing) toggleWorkoutEditor();
+  else if (hiddenGroup) renderWorkout();
+
+  const row = document.getElementById(`set-${safeId(first.ex)}-${first.index}`);
+  const card = row?.closest("details.workout-part");
+  if (!card) {
+    toast("This exercise could not be opened. Return to your workout to review the set.");
+    return;
+  }
+  card.open = true;
+  requestAnimationFrame(() => {
+    row.scrollIntoView({ block: "center" });
+    row.querySelector('[data-field="reps"]')?.focus();
+  });
+}
+
 let finishedSession=null;
 function showWorkoutSummary(session){
  finishedSession=session;document.getElementById('workoutSummaryDate').textContent=new Date(session.date).toLocaleString();
@@ -3584,12 +3658,20 @@ if(!confirm("Delete all saved workouts and the unfinished workout? This cannot b
 const saved={...db,sessions:[],history:Object.create(null),draftWorkout:null};if(!saveDB(saved))return;db=saved;renderWorkout();renderHistory();populateChartExercises();renderCharts();toast("Workout data deleted");
 }
 
+function downloadBackup(contents, name){
+  const blob = new Blob([contents], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name + "-" + new Date().toISOString().slice(0,10) + ".json";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
 function exportData(){
-// Export the in-memory data even when browser storage is unavailable.
-const blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"});
-const url=URL.createObjectURL(blob);const link=document.createElement("a");
-link.href=url;link.download="repharbor-backup-"+new Date().toISOString().slice(0,10)+".json";
-document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  // Export the in-memory data even when browser storage is unavailable.
+  downloadBackup(JSON.stringify(db,null,2), "repharbor-backup");
 try{localStorage.setItem("repHarborLastBackup",new Date().toISOString());}catch(e){}
 updateBackupReminder();
 toast("Backup download started");
@@ -3634,8 +3716,7 @@ function validBackup(state) {
       optional(value.entries, entries => list(entries, entry => record(entry) && calendarDate(entry.date) &&
         Number.isFinite(entry.weight) && entry.weight > 0 && optional(entry.bodyFat, bodyFat) &&
         optional(entry.week, Number.isFinite))) &&
-      optional(value.milestones, milestones => list(milestones, milestone => record(milestone) &&
-        Number.isFinite(milestone.weight) && milestone.weight > 0)));
+      optional(value.milestones, milestones => list(milestones, validMilestone)));
 }
 
 async function importData(input){
