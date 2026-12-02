@@ -103,16 +103,20 @@ function deleteWeeklyWeight(date){
  if(!saveDB(saved))return;
  db=saved;renderWeightTracking();
 }
-function renderWeightChart(id,series,range){
+function renderWeightChart(id,series,range,{
+ label=id==='bodyWeightChart'?'Actual weight compared with your plan':'Estimated fat and non-fat weight over time',
+ formatTick=week=>'W'+Number(week.toFixed(1)),
+ formatPoint=week=>'Week '+Number(week.toFixed(1)),
+}={}){
  series=series.map(s=>({...s,points:s.points.filter(p=>p.week>=range.start&&p.week<=range.end)}));
  const el=document.getElementById(id),all=series.flatMap(s=>s.points);
  if(!all.length){el.innerHTML='<p class="muted">No body-fat measurements in this period. Body-fat % is optional.</p>';return;}
  const W=640,H=260,L=52,R=16,T=18,B=36,min=Math.min(...all.map(p=>p.value)),max=Math.max(...all.map(p=>p.value)),pad=Math.max(2,(max-min)*.1),low=Math.max(0,min-pad),high=max+pad;
  const x=week=>L+(W-L-R)*(week-range.start)/(range.end-range.start),y=value=>T+(H-T-B)*(high-value)/(high-low);
- let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${id==='bodyWeightChart'?'Actual weight compared with your plan':'Estimated fat and non-fat weight over time'}">`;
+ let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHTML(label)}">`;
  for(let i=0;i<5;i++){const value=low+(high-low)*i/4,cy=y(value);svg+=`<line x1="${L}" y1="${cy}" x2="${W-R}" y2="${cy}" stroke="#d5dfeb" stroke-width="1"/><text x="${L-8}" y="${cy+4}" text-anchor="end" fill="#66717d" font-size="12">${value.toFixed(0)}</text>`;}
- for(const week of [...new Set([range.start,Math.round(range.start+(range.end-range.start)/4),Math.round((range.start+range.end)/2),Math.round(range.start+(range.end-range.start)*3/4),range.end])])svg+=`<text x="${x(week)}" y="${H-10}" text-anchor="middle" fill="#66717d" font-size="12">W${Number(week.toFixed(1))}</text>`;
- series.forEach(s=>{if(!s.points.length)return;svg+=`<polyline points="${s.points.map(p=>`${x(p.week)},${y(p.value)}`).join(' ')}" fill="none" stroke="${s.color}" stroke-width="${s.dashed?2:3}" ${s.dashed?'stroke-dasharray="6 5"':''}/>`;if(!s.dashed)s.points.forEach(p=>svg+=`<circle cx="${x(p.week)}" cy="${y(p.value)}" r="4" fill="${s.color}"><title>${escapeHTML(s.name)} · Week ${p.week}: ${p.value.toFixed(1)} lb</title></circle>`);});
+ for(const week of [...new Set([range.start,Math.round(range.start+(range.end-range.start)/4),Math.round((range.start+range.end)/2),Math.round(range.start+(range.end-range.start)*3/4),range.end])])svg+=`<text x="${x(week)}" y="${H-10}" text-anchor="middle" fill="#66717d" font-size="12">${escapeHTML(formatTick(week))}</text>`;
+ series.forEach(s=>{if(!s.points.length)return;svg+=`<polyline points="${s.points.map(p=>`${x(p.week)},${y(p.value)}`).join(' ')}" fill="none" stroke="${s.color}" stroke-width="${s.dashed?2:3}" ${s.dashed?'stroke-dasharray="6 5"':''}/>`;if(!s.dashed)s.points.forEach(p=>svg+=`<circle cx="${x(p.week)}" cy="${y(p.value)}" r="4" fill="${s.color}"><title>${escapeHTML(s.name)} · ${escapeHTML(formatPoint(p.week))}: ${p.value.toFixed(1)} lb</title></circle>`);});
  svg+='</svg>';el.innerHTML=svg+`<div class="weight-legend">${series.map(s=>`<span><i style="background:${s.color}"></i>${escapeHTML(s.name)}${s.dashed?' (dashed)':''}</span>`).join('')}</div>`;
 }
 function renderWeighInLog(){
@@ -137,6 +141,22 @@ function restoreWeighInDraft(){
  updateWeighInDraftActions();
 }
 function cancelWeighInEdit(){editingWeighInDate=null;db.weightTracking.entryDraft=null;saveDB();renderWeightTracking();}
+function renderWeightTrend(entries,plan){
+ const section=document.getElementById('weightTrend');
+ section.hidden=Boolean(plan)||entries.length<2;
+ if(section.hidden)return;
+ const sorted=[...entries].sort((a,b)=>a.date.localeCompare(b.date));
+ const first=sorted[0],latest=sorted.at(-1),start=weightDay(first.date);
+ const points=sorted.map(entry=>({week:weightDay(entry.date)-start,value:entry.weight}));
+ const days=Math.max(1,points.at(-1).week);
+ const dateAt=day=>new Date((start+day)*86400000).toISOString().slice(0,10);
+ const shortDate=day=>new Date(dateAt(day)+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});
+ document.getElementById('weightTrendSummary').textContent=
+  latest.weight.toFixed(1)+' lb latest · '+weightSigned(latest.weight-first.weight)+' since '+weightDateLabel(first.date);
+ renderWeightChart('weightTrendChart',[{name:'Logged weight',color:'var(--action-fill)',points}],{start:0,end:days},{
+  label:'Logged weight over time',formatTick:shortDate,formatPoint:day=>weightDateLabel(dateAt(day)),
+ });
+}
 function renderWeightTracking(){
  restoreWeighInDraft();
  document.querySelectorAll('#weight input[inputmode="decimal"]').forEach(input=>input.onfocus=()=>input.select());
@@ -146,6 +166,7 @@ function renderWeightTracking(){
  document.getElementById('weightDirection').value=plan?.direction||'loss';document.getElementById('weightRateUnit').value=plan?.rateUnit||'percent';document.getElementById('weightRate').value=plan?.rate??.5;changeWeightRateUnit();
  document.getElementById('weightStartBF').value=plan?.startBF??'';document.getElementById('weightGoalBF').value=plan?.goalBF??'';document.getElementById('weightEndDate').value=plan?(plan.endDate||weightDate(plan.startDate,plan.weeks)):'';
  document.getElementById('weightStartDate').disabled=locked;document.getElementById('weightStart').disabled=locked;
+ renderWeightTrend(tracking.entries,plan);
  document.getElementById('weightDashboard').hidden=!plan;document.getElementById('weightPlanDetails').open=false;
  if(!plan)return;
  if(!tracking.initialPlan){tracking.initialPlan={...plan};saveDB();}

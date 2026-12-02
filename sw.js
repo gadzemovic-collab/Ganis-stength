@@ -1,10 +1,10 @@
 const CACHE_PREFIX = 'rep-harbor-';
-const CACHE = CACHE_PREFIX + 'v80';
+const CACHE = CACHE_PREFIX + 'v81';
 const ASSETS = [
   './', './index.html', './shark.js?v=3', './shark-frames.json?v=1',
   './female-shark-sheet.webp?v=1', './female-shark.webp?v=1',
-  './weight.js?v=14', './milestones.js?v=3', './progress-photos.js?v=2',
-  './exercise-images.js?v=2', './exercise-images/catalog.json', './exercise-images/placeholder.svg',
+  './weight.js?v=15', './milestones.js?v=3', './progress-photos.js?v=2',
+  './exercise-images.js?v=3', './exercise-images/catalog.json', './exercise-images/placeholder.svg',
   './manifest.webmanifest', './rep-harbor-180.png?v=12',
   './rep-harbor-192.png?v=12', './rep-harbor-512.png?v=12',
 ];

@@ -14,6 +14,9 @@
   let rotation = 0;
   let generation = 0;
   let previewGeneration = 0;
+  let displayedDemo;
+  let selectedPhase = "both";
+  let phaseRequest = 0;
   const thumbnailURLs = new Map();
 
   function openDatabase() {
@@ -83,9 +86,43 @@
   }
 
   function showCues(asset) {
-    $('exerciseImageCues').hidden = !asset?.start || !asset?.finish;
-    $('exerciseImageStart').textContent = asset?.start || '';
-    $('exerciseImageFinish').textContent = asset?.finish || '';
+    ++phaseRequest;
+    displayedDemo = asset?.start && asset?.finish ? asset : null;
+    $('exerciseImageCues').hidden = !displayedDemo;
+    $('exerciseImagePhases').hidden = !displayedDemo;
+    $('exerciseImageStart').textContent = displayedDemo?.start || '';
+    $('exerciseImageFinish').textContent = displayedDemo?.finish || '';
+    selectedPhase = 'both';
+    updatePhaseControls();
+  }
+
+  function updatePhaseControls() {
+    for (const button of $('exerciseImagePhases').querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', String(button.dataset.exercisePhase === selectedPhase));
+    }
+    $('exerciseImageStart').hidden = selectedPhase === 'finish';
+    $('exerciseImageFinish').hidden = selectedPhase === 'start';
+    $('exerciseImagePhasePreview').hidden = selectedPhase === 'both';
+  }
+
+  async function showPhase(phase) {
+    const demo = displayedDemo;
+    if (!demo) return;
+    const request = ++phaseRequest;
+    const image = $('exerciseImagePreview');
+    if (phase !== 'both') {
+      try { await image.decode(); } catch (error) { report(error); return; }
+      if (request !== phaseRequest || !dialog().open) return;
+      const canvas = $('exerciseImagePhasePreview');
+      const panelWidth = image.naturalWidth / 2;
+      const left = phase === 'start' ? 0 : panelWidth;
+      canvas.getContext('2d').drawImage(image, left, 0, panelWidth, image.naturalHeight,
+        0, 0, canvas.width, canvas.height);
+      canvas.setAttribute('aria-label', demo.label + (phase === 'start' ? ' starting pose' : ' finishing pose'));
+    }
+    selectedPhase = phase;
+    image.hidden = phase !== 'both';
+    updatePhaseControls();
   }
 
   function setPreview(url) {
@@ -245,6 +282,10 @@
   });
   document.addEventListener('DOMContentLoaded', () => {
     renderThumbnails();
+    $('exerciseImagePhases').addEventListener('click', event => {
+      const button = event.target.closest('[data-exercise-phase]');
+      if (button) showPhase(button.dataset.exercisePhase).catch(report);
+    });
     $('exerciseImageFile').addEventListener('change', async event => {
       const file = event.target.files[0];
       event.target.value = '';
@@ -296,6 +337,7 @@
       ++generation;
       ++previewGeneration;
       current = sourceImage = sourceBlob = previewBlob = null;
+      showCues(null);
       setPreview(placeholder);
     });
   });

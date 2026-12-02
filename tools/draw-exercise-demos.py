@@ -1,6 +1,7 @@
 """Render Rep Harbor's original exercise diagrams. Requires Pillow and DejaVu Sans."""
 
 import json
+import math
 from pathlib import Path
 import re
 
@@ -12,7 +13,7 @@ ASSETS = ROOT / "exercise-images"
 # An optional extra leg lists knee and ankle for unilateral movements.
 # Coordinates are in a 320 × 264 panel. The equipment is drawn independently.
 DEMOS = [
-    ("Leg Press", "press", "Set both feet flat on the plate.", "Press without snapping your knees straight.", "116,119 151,176 130,150 149,170 194,124 227,102", "116,119 151,176 130,150 149,170 202,141 249,106"),
+    ("Leg Press", "press", "Set both feet flat on the plate.", "Press without snapping your knees straight.", "116,119 151,176 130,150 149,170 152,112 207,119", "116,119 151,176 130,150 149,170 200,133 249,89"),
     ("Leg Extension", "extension", "Line up your knees with the pivot.", "Straighten your knees and keep your hips seated.", "123,94 130,151 140,130 152,151 191,153 183,211", "123,94 130,151 140,130 152,151 191,153 248,155"),
     ("Squat", "backbar", "Set the bar on your upper back.", "Bend at the hips and knees; keep feet planted.", "158,83 152,151 140,111 153,81 154,197 155,239", "153,108 123,165 137,138 146,105 174,170 155,239"),
     ("Goblet Squat", "goblet", "Hold the weight in front of your chest.", "Sit down between your hips with heels planted.", "146,85 145,151 170,124 175,100 147,197 146,239", "148,117 122,169 173,150 181,129 173,177 146,239"),
@@ -70,12 +71,14 @@ DEMOS = [
     ("Ab Wheel Rollout", "wheel", "Kneel with the wheel below your shoulders.", "Roll forward as far as you can keep your trunk braced.", "166,145 122,170 176,183 187,225 137,232 96,239", "196,176 145,195 224,197 257,225 137,232 96,239"),
 ]
 
-NAVY = "#163c55"
-TEAL = "#007f78"
+NAVY = "#122d43"
+TEAL = "#087a70"
 MUTED = "#657d8c"
 STEEL = "#809aab"
 AMBER = "#9a4919"
-PANEL = "#f1f7fa"
+PANEL = "#edf5f9"
+FINISH_PANEL = "#eff9f5"
+MOTION = "#1454ad"
 WHITE = "#ffffff"
 SCALE = 2
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
@@ -103,6 +106,25 @@ class Panel:
 
     def text(self, point, message, size, fill=NAVY):
         self.draw.text(self.xy(point), message, fill, font=ImageFont.truetype(FONT, size * SCALE))
+
+    def fill(self, left, right, color):
+        self.draw.rectangle((*self.xy(left), *self.xy(right)), fill=color)
+
+    def arrow(self, start, end):
+        dx = end[0] - start[0]
+        dy = end[1] - start[1]
+        length = math.hypot(dx, dy)
+        if length < 12:
+            return
+        ux, uy = dx / length, dy / length
+        tip = end
+        base = (tip[0] - ux * 10, tip[1] - uy * 10)
+        left = (base[0] - uy * 5, base[1] + ux * 5)
+        right = (base[0] + uy * 5, base[1] - ux * 5)
+        self.line(start, base, fill=WHITE, width=6)
+        self.line(start, base, fill=MOTION, width=3)
+        triangle = [self.xy(point) for point in (tip, left, right)]
+        self.draw.polygon(triangle, fill=MOTION, outline=WHITE, width=SCALE)
 
     def bench(self, left, right, base_y=240):
         self.line(left, right, fill=MUTED, width=9)
@@ -223,11 +245,11 @@ def figure(p, kind, joints):
         if kind in ("calf", "seatedcalf", "calfmachine"):
             dx, dy = 19, 235-ankle[1]
         p.line(ankle, (ankle[0]+dx, min(244, ankle[1]+dy)), fill=TEAL, width=7)
-    p.line(hip, shoulder, fill=NAVY, width=16)
-    p.line(near_hip, knee, ankle, fill=TEAL, width=9)
-    p.line(near_shoulder, elbow, hand, fill=NAVY, width=8)
-    for point in (knee, elbow):
-        p.dot(point, 4, WHITE)
+    p.line(hip, shoulder, fill=NAVY, width=19)
+    p.line(near_hip, knee, ankle, fill=TEAL, width=11)
+    p.line(near_shoulder, elbow, hand, fill=NAVY, width=10)
+    p.dot(knee, 4, WHITE, TEAL)
+    p.dot(elbow, 4, WHITE, NAVY)
     horizontal = hip[0] - shoulder[0]
     if abs(horizontal) > 36:
         head = (shoulder[0] + (-22 if horizontal > 0 else 22), shoulder[1]-12)
@@ -255,24 +277,57 @@ def figure(p, kind, joints):
                 p.line((x+9, y-7), (x+9, y+7), fill=AMBER, width=5)
 
 
+def annotate_motion(panel, kind, name, start, finish):
+    # Follow the working joint rather than moving a planted hand or foot.
+    if kind in {"press", "extension", "seatcurl", "lyingcurl", "standcurl", "lowcable", "calf", "seatedcalf", "calfmachine"}:
+        joint = 5  # ankle or foot plate
+    elif kind in {"backbar", "goblet", "hack", "splitbench", "hipbench", "step", "pullup", "none"} or name == "Glute Bridge":
+        joint = 1  # hips
+    elif name in {"Hanging Knee Raise", "Reverse Crunch"}:
+        joint = 4
+    elif name in {"Push-Up", "Cable Crunch"}:
+        joint = 0
+    else:
+        joint = 3  # working hand or loaded handle
+
+    first, last = start[joint], finish[joint]
+    if math.dist(first, last) < 12:
+        return
+    center = finish[1][0]
+    side = 1 if (first[0] + last[0]) / 2 >= center else -1
+    if joint == 1:
+        side = -1
+    shift = side * (27 if joint in {0, 1} else 17)
+    top_clearance = 42 - min(first[1], last[1])
+    vertical_shift = max(0, top_clearance)
+    start_arrow = (max(17, min(300, first[0] + shift)), min(242, first[1] + vertical_shift))
+    end_arrow = (max(17, min(300, last[0] + shift)), min(242, last[1] + vertical_shift))
+    panel.arrow(start_arrow, end_arrow)
+
+
 def render():
     html = (ROOT / "index.html").read_text()
     built_in = set(re.findall(r'"([^"]+)"', html.split("const BASE_MENU=")[1].split("const startWeights")[0]))
     catalog = {}
-    for name, kind, start, finish, first, second in DEMOS:
+    for name, kind, start_cue, finish_cue, first, second in DEMOS:
         slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
         file = f"{slug}.webp"
         image = Image.new("RGB", (640*SCALE, 264*SCALE), PANEL)
-        for phase, encoded in enumerate((first, second)):
-            panel = Panel(image, phase*320)
-            panel.text((12, 10), ("1  START", "2  FINISH")[phase], 14)
+        start, finish = points(first), points(second)
+        for phase, joints in enumerate((start, finish)):
+            panel = Panel(image, phase * 320)
+            if phase:
+                panel.fill((0, 0), (319, 263), FINISH_PANEL)
             panel.line((22, 248), (298, 248), width=2)
-            joints = points(encoded)
             equipment(panel, kind, joints)
             figure(panel, kind, joints)
-        Panel(image, 0).line((319, 0), (319, 264), fill=WHITE, width=4)
+            if phase:
+                annotate_motion(panel, kind, name, start, finish)
+            panel.fill((0, 0), (319, 25), TEAL if phase else NAVY)
+            panel.text((12, 4), ("START", "FINISH")[phase], 15, WHITE)
+        Panel(image, 0).line((319, 0), (319, 264), fill=WHITE, width=2)
         image.save(ASSETS / file, "WEBP", quality=83, method=6)
-        catalog[name] = {"file": f"exercise-images/{file}", "label": name, "start": start, "finish": finish}
+        catalog[name] = {"file": f"exercise-images/{file}", "label": name, "start": start_cue, "finish": finish_cue}
     if built_in != set(catalog) or len(DEMOS) != len(catalog):
         raise SystemExit(f"Catalog differs from built-in menu: {built_in ^ set(catalog)}")
     (ASSETS / "catalog.json").write_text(json.dumps(catalog, indent=2, ensure_ascii=False) + "\n")
