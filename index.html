@@ -382,7 +382,7 @@ font-family:inherit;
 }
 
 button.primary{
-background:var(--blue);
+background:var(--action-fill);
 
 color:#fff;
 
@@ -1043,6 +1043,37 @@ body:not(:has(#train.active)) .app-bottom .rest-float:not(.timer-running),body:h
 .exercise-image-dialog .row{flex-wrap:wrap}
 .exercise-image-dialog button{min-height:44px}
 .exercise-image-dialog input[type=range]{padding:0;min-height:34px}
+/* Use a deeper accent for text-bearing primary actions across themes. */
+:root{--action-fill:#245c98;--action-fill:color-mix(in srgb,var(--blue) 72%,#0a1628);}
+.progress-tabs button.selected,.split-groups button[aria-pressed="true"]{background:var(--action-fill);}
+.workout-header{padding:12px;}
+.workout-header .workout-toolbar{gap:6px;}
+.workout-header #draftBanner{margin:5px 0;}
+.workout-status{min-height:36px;gap:6px;}
+.train-finish{display:none;}
+body:not(.welcome-open):not(.intro-open):has(#train.active)>.train-finish:not([hidden]){display:flex;flex:none;justify-content:center;background:#fff;border-top:1px solid var(--blue-border);padding:4px 12px;}
+.train-finish button{width:min(100%,560px);min-height:44px;}
+.app-bottom .rest-float button,.app-bottom .rest-float select{min-height:44px;}
+.set{grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) 46px;}
+.set .check{width:46px;min-width:46px;min-height:44px;font-size:12px;line-height:1;}
+.set .entry-adjustments button{height:44px;min-height:44px;}
+#cycleToday{margin:8px 0;}
+#cycleToday .row{flex-wrap:wrap;}
+#cycleTodayLoad,.cycle-day-main button,.cycle-editor button,.cycle-preset-row button{min-height:44px;}
+.cycle-preset-row{flex-wrap:wrap;}
+.cycle-preset-row select{min-width:140px;}
+#cycleWeek{margin-top:8px;}
+#cycleWeek>summary{padding:10px 0;min-height:44px;cursor:pointer;}
+#historyPages{margin-top:14px;gap:6px;}
+#historyPages[hidden]{display:none;}
+#historyPages button{min-height:44px;}
+.exercise-image-phase{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;}
+.exercise-image-phase[hidden]{display:none;}
+.exercise-image-phase button[aria-pressed="true"]{background:var(--action-fill);color:#fff;}
+@media(max-width:380px){
+ #welcome .welcome-art{width:min(70vw,208px);}
+ .workout-header #toggleBodyVisibility{min-height:36px;}
+}
 </style>
 </head>
 
@@ -1089,35 +1120,32 @@ class="screen active"
 
 <div class="card workout-header">
 <div class="row between"><div><h2 style="margin:0">Today's Workout</h2><div id="modeLabel" class="muted">Full Body</div></div><button class="secondary small" onclick="newWorkout()">New workout</button></div>
-<div id="draftBanner" class="draft-status" aria-live="polite">Draft saved automatically</div>
-<div class="row workout-toolbar"><button id="editWorkoutButton" type="button" class="secondary" onclick="toggleWorkoutEditor()">Add / edit exercises</button><button class="secondary small" onclick="showWelcome()">Workout style</button><details class="workout-help"><summary aria-label="Workout status help">?</summary><p>Draft saved automatically as you type. Complete each set, then finish the workout to add it to History.</p><p>Previous numbers are marked red, today's edits blue, and completed sets green.</p></details></div>
-<div id="cyclePlanner" class="card" hidden>
- <div class="row between"><strong>Workout cycle</strong><button type="button" class="secondary small" onclick="changeCycleLength()">Change days</button></div>
- <p class="muted">Starts on Monday by default. Customize any day as a workout or rest day. Tap Load day to train.</p>
- <div id="cycleDays"></div>
+<div class="row between workout-status">
+ <div id="draftBanner" class="draft-status" aria-live="polite">Draft saved automatically</div>
+ <details class="workout-help"><summary aria-label="Workout status help">?</summary><p>Your draft saves as you type. Tap Done for each set, then Finish workout to add it to History.</p></details>
+</div>
+<div class="row workout-toolbar"><button id="editWorkoutButton" type="button" class="secondary" onclick="toggleWorkoutEditor()">Add / edit exercises</button><button class="secondary small" onclick="showWelcome()">Workout style</button></div>
+<div id="cyclePlanner" hidden>
+ <div id="cycleToday" class="row between">
+  <div><strong>Today's split</strong><div id="cycleTodayName" class="muted"></div></div>
+  <button type="button" id="cycleTodayLoad" class="primary">Load today's workout</button>
+ </div>
+ <details id="cycleWeek">
+  <summary class="weight-section-title">Weekly schedule</summary>
+  <label for="splitPresetSelect">Schedule preset</label>
+  <div class="cycle-preset-row">
+    <select id="splitPresetSelect"><option value="">Choose a preset</option></select>
+    <button type="button" class="secondary small" id="applySplitPreset" onclick="applySplitPreset()" disabled>Apply preset</button>
+  </div>
+  <div id="cycleDays"></div>
+ </details>
 </div>
 <div id="splitPicker" hidden><p class="muted">Choose any body parts and as many exercises as you want.</p><div id="splitGroups" class="split-groups"></div></div>
 <div id="fullBodyVisibility" hidden><button type="button" class="secondary small" id="toggleBodyVisibility" onclick="toggleHiddenBodyParts()">Show / hide body parts</button><div id="hiddenBodyParts" hidden></div></div>
-<p id="fullBodyDateHint" class="muted" hidden>Scroll through each body part and choose one exercise from its dropdown. Dates show the last logged workout.</p>
+<p id="fullBodyDateHint" class="muted" hidden>Tap an exercise to log sets.</p>
 </div>
 <details class="card template-panel" id="savedWorkoutPanel" open><summary class="weight-section-title">Saved workouts by day &amp; body part</summary><div class="row between"><p class="muted">Reuse your exercise choices and set counts.</p><button type="button" class="secondary small" onclick="saveWorkoutTemplate()">Save as template</button></div><div id="templateList"></div></details>
 <div id="workout">
-</div>
-
-<div class="card">
-
-<div class="row">
-
-<button
-class="primary"
-style="flex:1"
-onclick="saveWorkout()"
->
-Finish workout
-</button>
-
-</div>
-
 </div>
 
 </section>
@@ -1172,13 +1200,17 @@ Sets completed
 
 <h2>Workout History</h2>
 <label for="historySearch">Find a workout</label>
-<input id="historySearch" type="search" placeholder="Search exercises or body parts" oninput="renderHistory()">
+<input id="historySearch" type="search" placeholder="Search exercises or body parts" oninput="renderHistory(0)">
 <div class="history-tools">
-<select id="historyMode" aria-label="Filter workout style" onchange="renderHistory()"><option value="all">All workouts</option><option value="full">Full Body</option><option value="split">Body Part Split</option></select>
+<select id="historyMode" aria-label="Filter workout style" onchange="renderHistory(0)"><option value="all">All workouts</option><option value="full">Full Body</option><option value="split">Body Part Split</option></select>
 <span id="historyResults" class="muted" aria-live="polite"></span>
 </div>
 
-<div id="historyList">
+<div id="historyList"></div>
+<div id="historyPages" class="row between" hidden>
+ <button type="button" class="secondary small" id="historyNewer">Newer</button>
+ <span id="historyPageStatus" class="muted" role="status"></span>
+ <button type="button" class="secondary small" id="historyOlder">Older</button>
 </div>
 
 </div>
@@ -1290,6 +1322,11 @@ class="chart"
 <section id="weight" class="screen"><div class="progress-tabs" role="group" aria-label="Progress section"><button type="button" class="secondary" onclick="showProgress('charts')" aria-pressed="false">Strength</button><button type="button" class="secondary selected" onclick="showProgress('weight')" aria-pressed="true">Weight</button><button type="button" class="secondary" onclick="showProgress('milestones')" aria-pressed="false">Goals</button></div>
 <div class="weight-heading"><h2>Weight progress</h2><p class="muted">Your plan, weekly check-ins and progress in one place.</p></div>
 <div class="card"><h2>Log weight</h2><p id="weeklyDue" class="muted"></p><form id="weeklyWeightForm" onsubmit="saveWeeklyWeight(event)"><div class="weekly-date"><div><label for="weeklyWeightDate">Weigh-in date</label><input id="weeklyWeightDate" type="date" required onchange="focusWeeklyField('weeklyWeight')"></div><button type="button" class="secondary small" onclick="useTodayForWeighIn()">Today</button></div><div class="weekly-entry-fields"><div><label for="weeklyWeight">Weight (lb)</label><input id="weeklyWeight" type="text" inputmode="decimal" enterkeyhint="next" required onkeydown="weeklyEntryNext(event,'weeklyBF')"><button type="button" class="entry-next" onclick="focusWeeklyField('weeklyBF')">Next: body fat % →</button></div><div><label for="weeklyBF">Body fat % <span class="weight-optional">Optional</span></label><input id="weeklyBF" type="text" inputmode="decimal" enterkeyhint="done" placeholder="Optional"></div></div><div class="row"><button id="weighInSubmit" type="submit" class="primary">Save weigh-in</button><button id="cancelWeighInButton" type="button" class="secondary" onclick="cancelWeighInEdit()" hidden>Cancel edit</button></div></form></div>
+<section class="card" id="weightTrend" aria-labelledby="weightTrendTitle" hidden>
+ <h2 id="weightTrendTitle">Weight trend</h2>
+ <p id="weightTrendSummary"></p>
+ <div id="weightTrendChart" class="weight-chart"></div>
+</section>
 <div class="card"><h2>Your weigh-ins</h2><div id="weeklyWeightLog"></div></div><details id="weightPlanDetails" class="card" open><summary class="weight-section-title">Your plan <span class="weight-optional">Optional targets</span></summary>
 <form id="weightPlanForm" onsubmit="saveWeightPlan(event)">
 <div class="weight-fields"><div><label for="weightStartDate">Start date</label><input id="weightStartDate" type="date" required></div><div><label for="weightStart">Starting weight (lb)</label><input id="weightStart" type="number" inputmode="decimal" min="0.1" step="0.1" required></div><div><label for="weightDirection">Direction</label><select id="weightDirection"><option value="loss">Lose weight</option><option value="gain">Gain weight</option></select></div><div><label for="weightRateUnit">Weekly goal based on</label><select id="weightRateUnit" onchange="changeWeightRateUnit()"><option value="percent">Percentage of body weight</option><option value="pounds">Pounds per week</option></select></div><div><label id="weightRateLabel" for="weightRate">Body weight per week (%)</label><input id="weightRate" type="number" inputmode="decimal" min="0.01" max="99.99" step="0.01" value="0.5" required><p id="weightRateHelp" class="muted weight-help">Percentage goals adjust with body weight each week.</p></div><div><label for="weightEndDate">End date</label><input id="weightEndDate" type="date" required><button type="button" class="secondary small" style="margin-top:8px" onclick="useTwelveWeekPlan()">Use 12 weeks</button></div></div><details class="weight-option-details"><summary>Body-fat targets (optional)</summary><div class="weight-fields"><div><label for="weightStartBF">Starting body fat %</label><input id="weightStartBF" type="number" inputmode="decimal" min="0.1" max="99.9" step="0.1"></div><div><label for="weightGoalBF">End-of-plan body fat %</label><input id="weightGoalBF" type="number" inputmode="decimal" min="0.1" max="99.9" step="0.1"></div></div></details>
@@ -1313,6 +1350,9 @@ class="chart"
 </section>
 <section id="workoutSummary" class="screen" aria-labelledby="workoutSummaryTitle"><div class="card"><h2 id="workoutSummaryTitle">Workout saved</h2><p id="workoutSummaryDate" class="muted"></p><p id="workoutSummaryTotals" class="summary-totals"></p><div id="workoutSummaryExercises"></div><div class="summary-actions"><button type="button" class="primary" onclick="viewFinishedWorkout()">View in History</button><button type="button" class="secondary" onclick="startAnotherWorkout()">Start another workout</button></div></div></section>
 </main>
+<div class="train-finish" id="finishWorkoutBar" hidden>
+ <button type="button" class="primary" onclick="saveWorkout()">Finish workout</button>
+</div>
 
 
 <dialog id="finishReview" class="exercise-picker" aria-labelledby="finishReviewTitle"><h2 id="finishReviewTitle">Review unfinished sets</h2><p id="finishReviewMessage"></p><div class="picker-results"><button type="button" class="primary" onclick="reviewPendingSets()">Review sets</button><button id="finishCompletedOnly" type="button" class="secondary" onclick="document.getElementById('finishReview').close();saveWorkout(true)">Save completed sets only</button><button type="button" class="secondary" onclick="document.getElementById('finishReview').close()">Keep working out</button></div></dialog>
@@ -1359,10 +1399,16 @@ class="chart"
 <dialog id="exerciseImageDialog" class="exercise-picker exercise-image-dialog" aria-labelledby="exerciseImageTitle">
  <form method="dialog"><button class="secondary small" type="submit">Close image</button></form>
  <h2 id="exerciseImageTitle">Exercise image</h2>
+ <div id="exerciseImagePhases" class="exercise-image-phase" role="group" aria-label="Illustration view" hidden>
+  <button type="button" class="secondary small" data-exercise-phase="both" aria-pressed="true">Both poses</button>
+  <button type="button" class="secondary small" data-exercise-phase="start" aria-pressed="false">Start</button>
+  <button type="button" class="secondary small" data-exercise-phase="finish" aria-pressed="false">Finish</button>
+ </div>
  <img id="exerciseImagePreview" src="exercise-images/placeholder.svg" alt="">
+ <canvas id="exerciseImagePhasePreview" width="640" height="528" role="img" hidden></canvas>
  <canvas id="exerciseImageCanvas" width="640" height="480" role="img" aria-label="Cropped image preview" hidden></canvas>
  <p id="exerciseImageStatus" class="muted" role="status"></p>
- <ol id="exerciseImageCues" hidden><li id="exerciseImageStart"></li><li id="exerciseImageFinish"></li></ol>
+ <ol id="exerciseImageCues" hidden><li id="exerciseImageStart"></li><li id="exerciseImageFinish" value="2"></li></ol>
  <label for="exerciseImageFile">Upload or replace image</label>
  <input id="exerciseImageFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">
  <div id="exerciseImageEditor" hidden>
@@ -1378,11 +1424,11 @@ class="chart"
  </div>
 </dialog>
 
-<script src="exercise-images.js?v=2"></script>
+<script src="exercise-images.js?v=3"></script>
 <script src="shark.js?v=3"></script>
-<script src="weight.js?v=14"></script>
-<script src="milestones.js?v=2"></script>
-<script src="progress-photos.js?v=1"></script>
+<script src="weight.js?v=15"></script>
+<script src="milestones.js?v=3"></script>
+<script src="progress-photos.js?v=2"></script>
 <script>
 
 const BASE_MENU={
@@ -1510,6 +1556,8 @@ const STORAGE_KEY=
 let db;
 let storedSnapshot;
 let storageReadFailed = false;
+let recoveredGoalCount = 0;
+const readOnlyMessage = "Rep Harbor is open in another tab. Use that tab, or close it and reload this one.";
 let writeAccess = navigator.locks ? "pending" : "fallback";
 let releaseWriteLock;
 function claimWriteAccess() {
@@ -1518,6 +1566,7 @@ function claimWriteAccess() {
   navigator.locks.request("rep-harbor-data", { ifAvailable: true }, lock => {
     if (!lock) {
       writeAccess = "readOnly";
+      if (!storageReadFailed) showStorageWarning(readOnlyMessage);
       return;
     }
     writeAccess = "owned";
@@ -1541,7 +1590,16 @@ window.addEventListener("pageshow", claimWriteAccess);
 try {
   storedSnapshot = localStorage.getItem(STORAGE_KEY);
   db = JSON.parse(storedSnapshot);
-  if (db !== null && !validBackup(db)) throw new Error("Invalid saved data");
+  if (db !== null && !validBackup(db)) {
+    const goals = db?.weightTracking?.milestones;
+    if (!Array.isArray(goals)) throw new Error("Invalid saved data");
+    const validGoals = goals.filter(validMilestone);
+    const recovered = { ...db, weightTracking: { ...db.weightTracking, milestones: validGoals } };
+    if (validGoals.length === goals.length || !validBackup(recovered)) throw new Error("Invalid saved data");
+    storageReadFailed = true;
+    recoveredGoalCount = goals.length - validGoals.length;
+    db = recovered;
+  }
 } catch (error) {
   storageReadFailed = true;
   db = null;
@@ -1599,22 +1657,52 @@ db.draftWorkout=null;
 
 
 function showStorageWarning(message = "Phone storage is unavailable or full."){
- let banner=document.getElementById("storageWarning");
- if(!banner){
-  banner=document.createElement("div");
-  banner.id="storageWarning";
-  banner.setAttribute("role","alert");
-  banner.style.cssText="position:fixed;z-index:99999;top:env(safe-area-inset-top,0px);left:8px;right:8px;padding:14px;border-radius:10px;background:#7f1d1d;color:white;font-size:15px;box-shadow:0 4px 16px #0005";
-  banner.innerHTML='<strong>Changes may not be saved.</strong> <span></span> Download a backup from Settings before closing this app. <button type="button" id="storageWarningDismiss" style="margin-left:8px;padding:6px;color:#111;background:white;border-radius:6px">Dismiss</button>';
-  document.body.appendChild(banner);
-  banner.querySelector("button").addEventListener("click",()=>banner.remove());
- }
- banner.querySelector("span").textContent = message;
+  let banner = document.getElementById("storageWarning");
+  if (!banner) {
+    banner = document.createElement("div");
+    banner.id = "storageWarning";
+    banner.style.cssText = "position:fixed;z-index:99999;top:env(safe-area-inset-top,0px);left:8px;right:8px;padding:14px;border-radius:10px;background:#7f1d1d;color:white;font-size:15px;box-shadow:0 4px 16px #0005";
+    banner.innerHTML = '<p role="alert" style="margin:0"></p><div class="row" style="flex-wrap:wrap;margin-top:8px"><button type="button" class="secondary small" id="downloadOriginalData">Download original data</button><button type="button" class="secondary small" id="repairSavedGoals">Apply goal repair</button><button type="button" class="secondary small" id="storageWarningDismiss">Dismiss</button></div>';
+    document.body.appendChild(banner);
+    banner.querySelector("#storageWarningDismiss").onclick = () => banner.remove();
+    banner.querySelector("#downloadOriginalData").onclick = () => {
+      downloadBackup(storedSnapshot, "repharbor-original");
+      toast("Original data download started");
+    };
+    banner.querySelector("#repairSavedGoals").onclick = () => {
+      if (!confirm("Remove only the unreadable goals from the saved copy? You can download the original data first.")) return;
+      if (!validBackup(db)) {
+        toast("The repair could not be applied. Download the original data before retrying.");
+        return;
+      }
+      if (saveDB(db, { restoring: true })) {
+        updateDraftBanner();
+        toast("Saved data repaired");
+      }
+    };
+  }
+  let title = "Changes may not be saved.";
+  let guidance = "Download a backup from Settings before closing this app.";
+  if (storageReadFailed) {
+    title = "Saved data needs attention.";
+    guidance = typeof storedSnapshot === "string"
+      ? "Download the original data before restoring a backup or applying a repair."
+      : "Keep this tab open while you check your browser storage.";
+  } else if (writeAccess === "readOnly") {
+    title = "This tab is read-only.";
+    guidance = "You can still view your workouts.";
+  }
+  banner.querySelector("p").textContent = `${title} ${message} ${guidance}`;
+  banner.querySelector("#downloadOriginalData").hidden = !storageReadFailed || typeof storedSnapshot !== "string";
+  banner.querySelector("#repairSavedGoals").hidden = !recoveredGoalCount || !["owned", "fallback"].includes(writeAccess);
 }
+
 function saveDB(candidate = db, { restoring = false, quiet = false } = {}){
   try {
     if (storageReadFailed && !restoring) {
-      showStorageWarning("Existing data could not be opened and has been left in storage.");
+      showStorageWarning(recoveredGoalCount
+        ? `Your workouts and weigh-ins are available. ${recoveredGoalCount} unreadable goal${recoveredGoalCount === 1 ? " needs" : "s need"} repair before changes can be saved.`
+        : "Existing data could not be opened and has been left in storage.");
       return false;
     }
     if (localStorage.getItem(STORAGE_KEY) !== storedSnapshot) {
@@ -1623,13 +1711,14 @@ function saveDB(candidate = db, { restoring = false, quiet = false } = {}){
     }
     if (writeAccess === "pending") return false;
     if (writeAccess === "readOnly") {
-      if (!quiet) showStorageWarning("Rep Harbor is open in another tab. Use that tab, or close it and reload this one.");
+      if (!quiet) showStorageWarning(readOnlyMessage);
       return false;
     }
     const snapshot = JSON.stringify(candidate);
     if (snapshot !== storedSnapshot) localStorage.setItem(STORAGE_KEY, snapshot);
     storedSnapshot = snapshot;
     storageReadFailed = false;
+    recoveredGoalCount = 0;
     document.getElementById("storageWarning")?.remove();
     return true;
   } catch (error) {
@@ -1957,6 +2046,7 @@ return db.draftWorkout.exercises[ex];
 let workoutEditing=false;
 function toggleWorkoutEditor(){workoutEditing=!workoutEditing;document.body.classList.toggle("editing-workout",workoutEditing);renderWorkout();}
 const expandedCards=new Set();
+let reviewReveal = null;
 function addDraftSet(ex){
  const draft=getDraftExercise(ex);
  draft.sets.push({weight:"",reps:"",prefilled:false,confirmed:false});
@@ -2060,12 +2150,16 @@ return;
 }
 
 
-s.prefilled=false;
-
-s.confirmed=true;
-
-
-saveDB();
+const wasPrefilled = s.prefilled;
+s.prefilled = false;
+s.confirmed = true;
+if (!saveDB()) {
+  s.prefilled = wasPrefilled;
+  s.confirmed = false;
+  updateDraftBanner();
+  toast("Set could not be saved. Check the storage message and try again.");
+  return;
+}
 
 
 updateSetVisual(
@@ -2135,6 +2229,7 @@ if(comparison)comparison.innerHTML=setComparisonHTML(ex,s,setIndex);
 const button=row.querySelector(".check");
 if(button){
 button.setAttribute("aria-pressed",String(!!s.confirmed));
+button.querySelector("span").textContent=s.confirmed?"✓":"Done";
 button.setAttribute("aria-label",`${s.confirmed?"Set completed":"Complete set"} ${setIndex+1} for ${ex}`);
 }
 
@@ -2195,6 +2290,9 @@ document.querySelectorAll("details[data-current-exercise]").forEach(card=>{
  if(progress)progress.textContent=`${sets.filter(set=>set.confirmed).length}/${sets.length} sets completed`;
 });
 organizeWorkoutProgress();
+const hasWorkoutSets=activeExercises().some(ex=>
+  (db.draftWorkout?.exercises?.[ex]?.sets||[]).some(set=>set.confirmed));
+document.getElementById("finishWorkoutBar").hidden=!hasWorkoutSets&&!pendingWorkoutSets().length;
 const banner=
 document.getElementById(
 "draftBanner"
@@ -2279,7 +2377,6 @@ function renderExercisePicker(){
  const {group,slot}=exercisePickerContext,query=document.getElementById('exerciseSearch').value.trim().toLowerCase(),current=selectedForGroup(group,slot),results=document.getElementById('exercisePickerResults');
  const matches=(MENU[group]||[]).filter(name=>name.toLowerCase().includes(query));
  results.innerHTML=matches.length?matches.map(name=>`<button type="button" class="picker-result" data-picker-exercise="${escapeHTML(name)}" aria-pressed="${name===current}"><strong>${escapeHTML(name)}</strong><small>${name===current?'Selected · ':''}Last logged: ${escapeHTML(lastLoggedLabel(name))}</small></button>`).join('') :'<p class="muted">No matching exercises. Add your own below.</p>';
- const add=document.createElement('button');add.type='button';add.className='secondary';add.textContent='+ Add custom '+groupLabel(group)+' exercise';add.onclick=()=>{document.getElementById('exercisePicker').close();addCustomExercise(group,slot);};results.appendChild(add);
  results.querySelectorAll('[data-picker-exercise]').forEach(button=>button.onclick=()=>pickExercise(button.dataset.pickerExercise));
 }
 function pickExercise(value){if(!exercisePickerContext)return;const {group,slot}=exercisePickerContext;document.getElementById('exercisePicker').close();chooseOrAdd(group,value,slot);}
@@ -2678,11 +2775,9 @@ function ensureCycle(){
  if(!Array.isArray(db.cycle)||!db.cycle.length)db.cycle=DEFAULT_CYCLE.map(d=>({...d,groups:[...d.groups]}));
 }
 function cycleTodayIndex(){
- const start=new Date(db.cycleStart+"T12:00:00");
- const now=new Date();now.setHours(12,0,0,0);
- const elapsed=Math.round((now-start)/86400000);
- return ((elapsed%db.cycle.length)+db.cycle.length)%db.cycle.length;
+ return (new Date().getDay()+6)%7;
 }
+
 const WEEKDAYS=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 const SPLIT_PRESETS={
  "3-day Push / Pull / Legs":[["Push",["Chest","Shoulders","Triceps"]],["Pull",["Back","RearDelts","Biceps"]],["Legs",["Quads","Hamstrings","Glutes","Calves"]]],
@@ -2692,22 +2787,45 @@ const SPLIT_PRESETS={
 function applySplitPreset(){
  const select=document.getElementById("splitPresetSelect"),preset=SPLIT_PRESETS[select.value];
  if(!preset)return;
- if(!confirm("Replace your weekly split schedule with this preset? Your workout history will remain untouched."))return;
+ if(!confirm("Replace your weekly schedule and its exercise choices with this preset? Saved templates and workout history stay."))return;
  const indices=preset.length===3?[0,2,4]:preset.length===4?[0,1,3,4]:[0,1,2,3,4];
- db.activeSplitDay=null;
- db.cycle=WEEKDAYS.map(()=>({name:"Rest",groups:[]}));
- preset.forEach((entry,i)=>{db.cycle[indices[i]]={name:entry[0],groups:entry[1].filter(g=>Object.hasOwn(MENU,g))};});
- if(saveDB())toast("Split schedule loaded. Choose exercises for each day.");renderCycle();
+ const cycle=WEEKDAYS.map(()=>({name:"Rest",groups:[]}));
+ preset.forEach(([name,groups],i)=>{
+  const index=indices[i];
+  const available=groups.filter(group=>Object.hasOwn(MENU,group));
+  const previous=db.cycle[index]?.selections;
+  const selections=Object.fromEntries(available.map(group=>[group,previous?.[group]||[]]));
+  cycle[index]={name,groups:available,selections};
+ });
+ const saved={...db,cycle,activeSplitDay:null};
+ if(!saveDB(saved))return;
+ db=saved;
+ select.value="";
+ document.getElementById("applySplitPreset").disabled=true;
+ renderCycle();
+ toast("Split schedule loaded. Choose exercises for each day.");
 }
 function renderCycle(){
  const panel=document.getElementById("cyclePlanner");
  panel.hidden=db.workoutMode!=="split";
  if(panel.hidden)return;
  ensureCycle();
- const today=(new Date().getDay()+6)%7;
+ const today=cycleTodayIndex(), todayPlan=db.cycle[today];
+ const todayButton=document.getElementById("cycleTodayLoad");
+ const loaded=db.activeSplitDay===today;
+ document.getElementById("cycleTodayName").textContent=todayPlan?.groups.length?todayPlan.name:"Rest day";
+ todayButton.hidden=!todayPlan?.groups.length;
+ todayButton.disabled=loaded;
+ todayButton.textContent=loaded?"Today's workout loaded":"Load today's workout";
+ todayButton.onclick=()=>loadCycleDay(today);
+ const presetSelect=document.getElementById("splitPresetSelect");
+ if(presetSelect.options.length===1){
+  Object.keys(SPLIT_PRESETS).forEach(name=>presetSelect.add(new Option(name,name)));
+  presetSelect.onchange=()=>{document.getElementById("applySplitPreset").disabled=!presetSelect.value;};
+ }
  const el=document.getElementById("cycleDays");
  el.innerHTML=db.cycle.map((d,i)=>{
-  const rest=!d.groups.length,day=WEEKDAYS[i%7] || "Day "+(i+1);
+  const rest=!d.groups.length,day=WEEKDAYS[i%7];
   return `<div class="cycle-day">
    <div class="cycle-day-main"><span class="cycle-weekday">${day}${i===today?" · Today":""}</span><span class="cycle-title">${escapeHTML(rest?"Rest day":d.name)}</span>
    <button type="button" class="secondary small" data-cycle-edit="${i}" aria-expanded="false">Edit</button>
@@ -2728,6 +2846,9 @@ function renderCycle(){
   const row = input.closest(".cycle-day");
   const day = db.cycle[Number(input.dataset.cycleName)];
   row.querySelector(".cycle-title").textContent = day.groups.length ? day.name : "Rest day";
+  if (Number(input.dataset.cycleName) === today) {
+   document.getElementById("cycleTodayName").textContent = row.querySelector(".cycle-title").textContent;
+  }
  });
  el.querySelectorAll("[data-cycle-group]").forEach(input=>input.onchange=()=>{
   const i=Number(input.dataset.cycleGroup),d=db.cycle[i];
@@ -2744,9 +2865,6 @@ function renderCycle(){
   db.cycle[Number(b.dataset.cycleRest)]={name:"Rest",groups:[]};saveDB();renderCycle();
  });
  el.querySelectorAll("[data-cycle-load]").forEach(b=>b.onclick=()=>loadCycleDay(Number(b.dataset.cycleLoad)));
-}
-function changeCycleLength(){
- toast("The weekly schedule uses Monday through Sunday. Edit any day to customize it.");
 }
 function loadCycleDay(index){
  const day=db.cycle[index];if(!day||!day.groups.length)return;
@@ -2777,6 +2895,7 @@ function renderHiddenBodyParts(){
  el.style.display=el.hidden?"none":"block";
  el.querySelectorAll("[data-visible-group]").forEach(input=>input.onchange=()=>{
   const g=input.dataset.visibleGroup;
+  if (reviewReveal?.group === g) reviewReveal = null;
   db.hiddenFullGroups=input.checked?db.hiddenFullGroups.filter(x=>x!==g):[...new Set([...db.hiddenFullGroups,g])];
   saveDB();renderWorkout();
   document.getElementById("hiddenBodyParts").hidden=false;
@@ -2816,7 +2935,10 @@ const displayed=db.workoutMode==="split"
    const slots=db.splitSelected[group]?.length?db.splitSelected[group]:[""];
    return slots.map((_,slot)=>[group,MENU[group]||[],slot]);
   })
- :Object.entries(MENU).filter(([group])=>!db.hiddenFullGroups.includes(group)).map(([group,arr])=>[group,arr,0]);
+ :Object.entries(MENU).filter(([group]) =>
+   !db.hiddenFullGroups.includes(group) ||
+   (reviewReveal?.draft === db.draftWorkout && reviewReveal?.group === group))
+  .map(([group,arr])=>[group,arr,0]);
 
 if((db.workoutMode==="split"&&!db.splitGroups.length)||(db.workoutMode==="full"&&!db.selected.length&&!workoutEditing)){
  el.innerHTML='<div class="card muted">Tap Add / edit exercises to choose today’s movements.</div>';
@@ -2993,7 +3115,7 @@ data-confirm-set="${j}"
 aria-label="${s.confirmed?"Set completed":"Complete set"} ${j+1} for ${escapeHTML(current)}"
 aria-pressed="${s.confirmed}"
 >
-<img src="${db.settings.sharkStyle==='female'?'female-shark.webp?v=1':'rep-harbor-192.png?v=12'}" alt="" width="34" height="34">
+<span aria-hidden="true">${s.confirmed ? "✓" : "Done"}</span>
 </button>
 
 </div>
@@ -3050,7 +3172,7 @@ ${logger}
 
 
 const hideButton=card.querySelector('[data-hide-body-part]');
-if(hideButton)hideButton.onclick=()=>{db.hiddenFullGroups=[...new Set([...db.hiddenFullGroups,group])];saveDB();renderWorkout();toast(groupLabel(group)+" hidden — use Show / hide body parts to restore");};
+if(hideButton)hideButton.onclick=()=>{if (reviewReveal?.group === group) reviewReveal = null;db.hiddenFullGroups=[...new Set([...db.hiddenFullGroups,group])];saveDB();renderWorkout();toast(groupLabel(group)+" hidden — use Show / hide body parts to restore");};
 card.querySelectorAll('select[data-group]').forEach(select=>{
  const button=document.createElement('button');button.type='button';button.className='secondary exercise-choice-button';button.textContent=current?`Change: ${current} ›`:'Choose exercise ›';button.setAttribute('aria-label',`Choose ${groupLabel(group)} exercise ${slot+1}`);button.setAttribute('aria-haspopup','dialog');button.onclick=()=>openExercisePicker(group,slot);select.replaceWith(button);
 });
@@ -3227,92 +3349,39 @@ document.querySelectorAll("[data-add-split]").forEach(button=>{
 
 
 function newWorkout(){
-
-if(
-db.draftWorkout
-){
-
-let hasData=false;
-
-
-Object.values(
-db.draftWorkout.exercises||{}
-)
-.forEach(
-
-exercise=>{
-
-(exercise.sets||[])
-.forEach(
-
-s=>{
-
-if(
-s.weight!=="" ||
-s.reps!=="" ||
-s.confirmed
-){
-
-hasData=true;
-
-}
-
-}
-
-);
-
-}
-
-);
-
-
-if(
-hasData
-){
-
-if(
-
-!confirm(
-
-"Start a new workout? This will discard the current unfinished workout."
-
-)
-
-){
-
-return;
-
-}
-
-}
-
-}
-
-
-db.draftWorkout={
-
-startedAt:
-new Date().toISOString(),
-
-exercises:{}
-
-};
-
-
-saveDB();
-
-renderWorkout();
-
-
-toast(
-"New workout started"
-);
-
+ if(draftHasChanges()&&!confirm("Start a new workout? This will discard the current unfinished workout."))return;
+ const saved={...db,draftWorkout:{startedAt:new Date().toISOString(),exercises:{}}};
+ if(!saveDB(saved))return;
+ db=saved;
+ renderWorkout();
+ toast("New workout started");
 }
 
 
 function pendingWorkoutSets(){return activeExercises().flatMap(ex=>(db.draftWorkout?.exercises?.[ex]?.sets||[]).map((set,index)=>({ex,index,set}))).filter(({set})=>!set.confirmed&&(set.touched||(!set.prefilled&&set.reps!==""))&&(set.weight!==""||set.reps!==""));}
-function reviewPendingSets(){document.getElementById('finishReview').close();if(workoutEditing)toggleWorkoutEditor();const first=pendingWorkoutSets()[0];if(!first)return;const card=Array.from(document.querySelectorAll('#workout>details')).find(card=>card.dataset.currentExercise===first.ex);if(card){card.open=true;requestAnimationFrame(()=>{const row=document.getElementById(`set-${safeId(first.ex)}-${first.index}`);row?.scrollIntoView({block:'center'});row?.querySelector('[data-field="reps"]')?.focus();});}}
+function reviewPendingSets(){
+  document.getElementById("finishReview").close();
+  const first = pendingWorkoutSets()[0];
+  if (!first) return;
+  const hiddenGroup = db.workoutMode === "full" &&
+    db.hiddenFullGroups.find(group => selectedForGroup(group) === first.ex);
+  if (hiddenGroup) reviewReveal = { group: hiddenGroup, draft: db.draftWorkout };
+  if (workoutEditing) toggleWorkoutEditor();
+  else if (hiddenGroup) renderWorkout();
+
+  const row = document.getElementById(`set-${safeId(first.ex)}-${first.index}`);
+  const card = row?.closest("details.workout-part");
+  if (!card) {
+    toast("This exercise could not be opened. Return to your workout to review the set.");
+    return;
+  }
+  card.open = true;
+  requestAnimationFrame(() => {
+    row.scrollIntoView({ block: "center" });
+    row.querySelector('[data-field="reps"]')?.focus();
+  });
+}
+
 let finishedSession=null;
 function showWorkoutSummary(session){
  finishedSession=session;document.getElementById('workoutSummaryDate').textContent=new Date(session.date).toLocaleString();
@@ -3322,8 +3391,13 @@ function showWorkoutSummary(session){
  showScreen('workoutSummary');
 }
 function viewFinishedWorkout(){
- document.getElementById('historySearch').value='';document.getElementById('historyMode').value='all';showScreen('history');
- const index=db.sessions.indexOf(finishedSession),card=document.querySelector(`[data-edit-session="${index}"]`)?.closest('details');if(card){card.open=true;requestAnimationFrame(()=>card.scrollIntoView({block:'start'}));}
+ document.getElementById("historySearch").value="";
+ document.getElementById("historyMode").value="all";
+ const index=db.sessions.indexOf(finishedSession);
+ historyPage=Math.floor(Math.max(0,matchingHistory("", "all").findIndex(item=>item.index===index))/HISTORY_PAGE_SIZE);
+ showScreen("history");
+ const card=document.querySelector(`[data-history-session="${index}"]`);
+ if(card){card.open=true;requestAnimationFrame(()=>card.scrollIntoView({block:"start"}));}
 }
 function startAnotherWorkout(){expandedCards.clear();workoutEditing=false;showScreen('train');}
 function saveWorkout(acknowledged=false){
@@ -3489,52 +3563,87 @@ function rebuildHistory(state = db){
     }
   }
 }
-function renderHistory(){
-const search=document.getElementById("historySearch"),mode=document.getElementById("historyMode");
-search.disabled=false;mode.disabled=false;
-const query=search.value.trim().toLowerCase(),filter=mode.value;
-document.getElementById("wcount").textContent=db.sessions.length;
-document.getElementById("ecount").textContent=db.sessions.reduce((n,s)=>n+(s.exercises||[]).reduce((total,ex)=>total+(ex.sets?.length||0),0),0);
-const el=document.getElementById("historyList");el.innerHTML="";
-const sessions=db.sessions.map((session,index)=>({session,index})).filter(({session})=>{
- const style=session.mode==="split"?"split":"full";
- const text=[style==="split"?"Body Part Split":"Full Body",...(session.bodyParts||[]).map(groupLabel),...(session.exercises||[]).map(ex=>ex.name)].join(" ").toLowerCase();
- return (filter==="all"||filter===style)&&text.includes(query);
-}).sort((a,b)=>new Date(b.session.date)-new Date(a.session.date));
-document.getElementById("historyResults").textContent=`${sessions.length} workout${sessions.length===1?"":"s"}`;
-if(!sessions.length){
- el.innerHTML=`<div class="history-empty"><strong>${db.sessions.length?"No matching workouts":"Your history starts here"}</strong><p>${db.sessions.length?"Try a different exercise or select All workouts.":"Finish and save a workout to see every exercise and set here."}</p></div>`;
- return;
+const HISTORY_PAGE_SIZE=20;
+let historyPage=0;
+function matchingHistory(query,mode){
+ return db.sessions.map((session,index)=>({session,index,time:Date.parse(session.date)})).filter(({session})=>{
+  const style=session.mode==="split"?"split":"full";
+  if(mode!=="all"&&mode!==style)return false;
+  if(!query)return true;
+  return [style==="split"?"Body Part Split":"Full Body",...(session.bodyParts||[]).map(groupLabel),
+    ...session.exercises.map(ex=>ex.name)].join(" ").toLowerCase().includes(query);
+ }).sort((a,b)=>b.time-a.time||b.index-a.index);
 }
-let lastMonth="";
-sessions.forEach(({session,index})=>{
- const date=new Date(session.date);
- const month=date.toLocaleDateString(undefined,{month:"long",year:"numeric"});
- if(month!==lastMonth){const heading=document.createElement("h3");heading.className="history-month";heading.textContent=month;el.appendChild(heading);lastMonth=month;}
- const exercises=session.exercises||[];
- const setCount=exercises.reduce((total,ex)=>total+(ex.sets?.length||0),0);
- const workoutLabel=session.mode==="split"?"Body Part Split":"Full Body";
- const parts=(session.bodyParts||[]).map(groupLabel).join(" + ");
- const matching=exercises.filter(ex=>ex.name.toLowerCase().includes(query));
- const preview=(query&&matching.length?matching:exercises).slice(0,3).map(ex=>ex.name).join(" · ");
- const card=document.createElement("details");card.className="history-workout";
- card.innerHTML=`<summary class="history-summary">
- <span class="history-date-badge" aria-hidden="true"><b>${date.getDate()}</b><span>${date.toLocaleDateString(undefined,{month:"short"})}</span></span>
- <span class="history-summary-copy"><strong>${escapeHTML(workoutLabel)}</strong><span class="history-session-date">${escapeHTML(date.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"}))} · ${escapeHTML(date.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}))}</span><span>${exercises.length} exercise${exercises.length===1?"":"s"} · ${setCount} set${setCount===1?"":"s"}</span><span class="history-preview">${escapeHTML(preview)}${exercises.length>3&&!query?" …":""}</span></span>
- <span class="history-chevron" aria-hidden="true">›</span>
- </summary>
- <div class="history-detail">
- <div class="row between"><span class="muted">${escapeHTML(parts||(session.mode==="split"?"Selected muscles":"Whole body"))}</span><button type="button" class="secondary small" data-edit-session="${index}">Edit workout</button></div>
- ${exercises.map(ex=>`<div class="history-exercise"><strong>${escapeHTML(ex.name)}</strong><div class="history-sets">${(ex.sets||[]).map((set,i)=>`<span class="history-set"><span>Set ${i+1}</span><b>${escapeHTML(set.weight)} lb × ${escapeHTML(set.reps)}</b></span>`).join("")}</div></div>`).join("")}
- </div>`;
- el.appendChild(card);
-});
-el.querySelectorAll("[data-edit-session]").forEach(button=>button.addEventListener("click",()=>editSession(Number(button.dataset.editSession))));
+function renderHistory(page=historyPage){
+ const search=document.getElementById("historySearch"),mode=document.getElementById("historyMode");
+ const list=document.getElementById("historyList"),pages=document.getElementById("historyPages");
+ search.disabled=mode.disabled=false;
+ const query=search.value.trim().toLowerCase(),sessions=matchingHistory(query,mode.value);
+ document.getElementById("wcount").textContent=db.sessions.length;
+ document.getElementById("ecount").textContent=db.sessions.reduce((n,s)=>n+s.exercises.reduce((count,ex)=>count+ex.sets.length,0),0);
+ document.getElementById("historyResults").textContent=`${sessions.length} workout${sessions.length===1?"":"s"}`;
+ const lastPage=Math.max(0,Math.ceil(sessions.length/HISTORY_PAGE_SIZE)-1);
+ historyPage=Math.max(0,Math.min(lastPage,page));
+ const start=historyPage*HISTORY_PAGE_SIZE,end=Math.min(start+HISTORY_PAGE_SIZE,sessions.length);
+ pages.hidden=lastPage===0;
+ const newer=document.getElementById("historyNewer"),older=document.getElementById("historyOlder");
+ newer.disabled=historyPage===0;
+ older.disabled=historyPage===lastPage;
+ document.getElementById("historyPageStatus").textContent=`${start+1}–${end} of ${sessions.length}`;
+ const changePage=direction=>{
+  renderHistory(historyPage+direction);
+  const summary=list.querySelector("summary");
+  summary?.focus({preventScroll:true});
+  summary?.scrollIntoView({block:"start"});
+ };
+ newer.onclick=()=>changePage(-1);
+ older.onclick=()=>changePage(1);
+ list.replaceChildren();
+ if(!sessions.length){
+  list.innerHTML=`<div class="history-empty"><strong>${db.sessions.length?"No matching workouts":"Your history starts here"}</strong><p>${db.sessions.length?"Try a different exercise or select All workouts.":"Finish and save a workout to see every exercise and set here."}</p></div>`;
+  return;
+ }
+ let lastMonth="";
+ for(const {session,index,time} of sessions.slice(start,end)){
+  const date=new Date(time),month=date.toLocaleDateString(undefined,{month:"long",year:"numeric"});
+  if(month!==lastMonth){
+   const heading=document.createElement("h3");
+   heading.className="history-month";heading.textContent=month;list.appendChild(heading);lastMonth=month;
+  }
+  const exercises=session.exercises;
+  const setCount=exercises.reduce((total,ex)=>total+ex.sets.length,0);
+  const workoutLabel=session.mode==="split"?"Body Part Split":"Full Body";
+  const matching=query?exercises.filter(ex=>ex.name.toLowerCase().includes(query)):[];
+  const preview=(matching.length?matching:exercises).slice(0,3).map(ex=>ex.name).join(" · ");
+  const card=document.createElement("details");
+  card.className="history-workout";
+  card.dataset.historySession=index;
+  card.innerHTML=`<summary class="history-summary">
+   <span class="history-date-badge" aria-hidden="true"><b>${date.getDate()}</b><span>${date.toLocaleDateString(undefined,{month:"short"})}</span></span>
+   <span class="history-summary-copy"><strong>${workoutLabel}</strong><span class="history-session-date">${escapeHTML(date.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"}))} · ${escapeHTML(date.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}))}</span><span>${exercises.length} exercise${exercises.length===1?"":"s"} · ${setCount} set${setCount===1?"":"s"}</span><span class="history-preview">${escapeHTML(preview)}${exercises.length>3&&!query?" …":""}</span></span>
+   <span class="history-chevron" aria-hidden="true">›</span>
+  </summary>`;
+  card.addEventListener("toggle",()=>{
+   if(!card.open||card.querySelector(".history-detail"))return;
+   const parts=(session.bodyParts||[]).map(groupLabel).join(" + ");
+   const detail=document.createElement("div");
+   detail.className="history-detail";
+   detail.innerHTML=`<div class="row between"><span class="muted">${escapeHTML(parts||(session.mode==="split"?"Selected muscles":"Whole body"))}</span><button type="button" class="secondary small" data-edit-session="${index}">Edit workout</button></div>
+   ${exercises.map(ex=>`<div class="history-exercise"><strong>${escapeHTML(ex.name)}</strong><div class="history-sets">${ex.sets.map((set,i)=>`<span class="history-set"><span>Set ${i+1}</span><b>${escapeHTML(set.weight)} lb × ${escapeHTML(set.reps)}</b></span>`).join("")}</div></div>`).join("")}`;
+   const edit=detail.querySelector("button");
+   edit.disabled=Boolean(document.getElementById("historyEditor"));
+   edit.onclick=()=>editSession(index);
+   card.appendChild(detail);
+  });
+  list.appendChild(card);
+ }
 }
+
 function editSession(index){
 const session=db.sessions[index];if(!session)return;
 document.getElementById("historySearch").disabled=true;
 document.getElementById("historyMode").disabled=true;
+document.getElementById("historyPages").hidden=true;
 document.getElementById("historyList").querySelectorAll("[data-edit-session]").forEach(button=>button.disabled=true);
 const card=document.createElement("div");card.className="card";card.id="historyEditor";
 card.innerHTML='<h3>Edit workout</h3><label for="editDate">Date and time</label><input type="datetime-local" id="editDate"><div id="editExercises"></div><div class="row"><button class="primary" id="saveEdit">Save corrections</button><button class="secondary" id="cancelEdit">Cancel</button></div>';
@@ -3584,12 +3693,20 @@ if(!confirm("Delete all saved workouts and the unfinished workout? This cannot b
 const saved={...db,sessions:[],history:Object.create(null),draftWorkout:null};if(!saveDB(saved))return;db=saved;renderWorkout();renderHistory();populateChartExercises();renderCharts();toast("Workout data deleted");
 }
 
+function downloadBackup(contents, name){
+  const blob = new Blob([contents], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name + "-" + new Date().toISOString().slice(0,10) + ".json";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
 function exportData(){
-// Export the in-memory data even when browser storage is unavailable.
-const blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"});
-const url=URL.createObjectURL(blob);const link=document.createElement("a");
-link.href=url;link.download="repharbor-backup-"+new Date().toISOString().slice(0,10)+".json";
-document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  // Export the in-memory data even when browser storage is unavailable.
+  downloadBackup(JSON.stringify(db,null,2), "repharbor-backup");
 try{localStorage.setItem("repHarborLastBackup",new Date().toISOString());}catch(e){}
 updateBackupReminder();
 toast("Backup download started");
@@ -3634,8 +3751,7 @@ function validBackup(state) {
       optional(value.entries, entries => list(entries, entry => record(entry) && calendarDate(entry.date) &&
         Number.isFinite(entry.weight) && entry.weight > 0 && optional(entry.bodyFat, bodyFat) &&
         optional(entry.week, Number.isFinite))) &&
-      optional(value.milestones, milestones => list(milestones, milestone => record(milestone) &&
-        Number.isFinite(milestone.weight) && milestone.weight > 0)));
+      optional(value.milestones, milestones => list(milestones, validMilestone)));
 }
 
 async function importData(input){

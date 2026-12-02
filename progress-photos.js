@@ -18,9 +18,30 @@ async function allPhotos(){
  const db=await openDB();
  return new Promise((resolve,reject)=>{const q=db.transaction(STORE).objectStore(STORE).getAll();q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});
 }
-async function putPhoto(photo){
+async function getPhoto(id){
  const db=await openDB();
- return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).put(photo);tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||new Error("Photo storage interrupted"));});
+ return new Promise((resolve,reject)=>{
+  const request=db.transaction(STORE).objectStore(STORE).get(id);
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error);
+ });
+}
+async function putPhoto(photo, previous){
+ const db=await openDB();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(STORE,"readwrite"),store=tx.objectStore(STORE);
+  const request=store.get(photo.id);
+  let saved=false;
+  request.onsuccess=()=>{
+   const current=request.result;
+   if(current?.createdAt!==previous?.createdAt || current?.revision!==previous?.revision ||
+      Boolean(current)!==Boolean(previous))return;
+   store.put(photo);
+   saved=true;
+  };
+  tx.oncomplete=()=>resolve(saved);
+  tx.onabort=()=>reject(tx.error||new Error("Photo storage interrupted"));
+ });
 }
 async function removePhoto(id){
  const db=await openDB();
@@ -87,18 +108,39 @@ function init(){
  wrapper.innerHTML='<h2>Progress photos <span class="weight-optional">Optional</span></h2><p class="muted">Save front, side or back photos with your weigh-in date. Photos stay on this device, even offline. They are not included in app data exports.</p><div class="rh-photo-controls"><label for="rhPhotoAngle">View</label><select id="rhPhotoAngle"><option>Front</option><option>Side</option><option>Back</option></select><button type="button" id="rhPhotoChoose" class="secondary rh-upload-label">Add photo</button><input id="rhPhotoInput" type="file" accept="image/*" hidden></div><p id="rhPhotoStatus" class="muted" aria-live="polite"></p><div id="rhPhotoGallery" class="rh-photo-gallery"></div><h3>Compare photos</h3><div class="rh-compare-selects"><select id="rhCompareA" aria-label="First comparison photo"></select><select id="rhCompareB" aria-label="Second comparison photo"></select></div><div class="rh-compare-images"><div id="rhCompareImgA"></div><div id="rhCompareImgB"></div></div>';
  const log=$("weeklyWeightLog");log.closest(".card").insertAdjacentElement("afterend",wrapper);
  $("rhPhotoChoose").onclick=()=>$("rhPhotoInput").click();
- $("rhPhotoInput").addEventListener("change",async e=>{
-  const file=e.target.files[0];if(!file)return;
+ $("rhPhotoInput").addEventListener("change",async event=>{
+  const input=event.target,file=input.files[0];
+  input.value="";
+  if(!file)return;
   const date=$("weeklyWeightDate").value,angle=$("rhPhotoAngle").value,status=$("rhPhotoStatus");
-  if(!date){status.textContent="Choose a weigh-in date first.";e.target.value="";return;}
-  status.textContent="Saving photo…";
+  if(!date){status.textContent="Choose a weigh-in date first.";return;}
+  const id=date+"|"+angle,description=angle.toLowerCase()+" photo for "+dateLabel(date);
+  const choose=$("rhPhotoChoose");
+  choose.disabled=true;
+  input.disabled=true;
+  status.textContent="Checking progress photos…";
   try{
-   const blob=await shrink(file),id=date+"|"+angle;
-   await putPhoto({id,date,angle,blob,createdAt:Date.now()});
-   status.textContent="Photo saved on this device for "+dateLabel(date)+".";
+   const previous=await getPhoto(id);
+   if(previous&&!confirm("Replace the "+description+"? The previous photo will be removed.")){
+    status.textContent="Replacement canceled. Your previous photo was kept.";
+    return;
+   }
+   status.textContent="Saving photo…";
+   const blob=await shrink(file);
+   if(!await putPhoto({id,date,angle,blob,createdAt:Date.now(),revision:crypto.randomUUID()},previous)){
+    status.textContent="This photo changed while you were uploading. Check the gallery and try again.";
+    await render();
+    return;
+   }
+   status.textContent=previous?"Photo replaced for "+dateLabel(date)+".":"Photo saved on this device for "+dateLabel(date)+".";
    await render();
-  }catch(err){status.textContent="Photo could not be saved. Check available device storage.";console.error(err);}
-  e.target.value="";
+  }catch(error){
+   status.textContent="Photo could not be saved. Check available device storage.";
+   console.error(error);
+  }finally{
+   choose.disabled=false;
+   input.disabled=false;
+  }
  });
  ["A","B"].forEach(side=>$("rhCompare"+side).addEventListener("change",()=>updateComparison()));
  render().catch(err=>{$("rhPhotoStatus").textContent="Photo storage is unavailable in this browser.";console.error(err);});
