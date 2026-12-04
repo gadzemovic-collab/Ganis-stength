@@ -16,12 +16,12 @@ DEMOS = [
     ("Leg Press", "press", "Set both feet flat on the plate.", "Press without snapping your knees straight.", "116,119 151,176 130,150 149,170 152,112 207,119", "116,119 151,176 130,150 149,170 200,133 249,89"),
     ("Leg Extension", "extension", "Line up your knees with the pivot.", "Straighten your knees and keep your hips seated.", "123,94 130,151 140,130 152,151 191,153 183,211", "123,94 130,151 140,130 152,151 191,153 248,155"),
     ("Squat", "backbar", "Set the bar on your upper back.", "Bend at the hips and knees; keep feet planted.", "158,83 152,151 140,111 153,81 154,197 155,239", "153,108 123,165 137,138 146,105 174,170 155,239"),
-    ("Goblet Squat", "goblet", "Hold the weight in front of your chest.", "Sit down between your hips with heels planted.", "146,85 145,151 170,124 175,100 147,197 146,239", "148,117 122,169 173,150 181,129 173,177 146,239"),
+    ("Goblet Squat", "goblet", "Hold the weight in front of your chest.", "Sit down between your hips with heels planted.", "146,85 145,151 170,124 177,101 147,197 146,239", "148,117 122,169 175,151 183,132 173,177 146,239"),
     ("Hack Squat", "hack", "Set your shoulders under the pads.", "Lower on the rails, keeping feet on the platform.", "132,87 153,147 161,109 152,83 174,188 195,232", "156,120 179,180 182,148 175,119 207,176 195,232"),
     ("Bulgarian Split Squat", "splitbench", "Rest your rear foot on the bench.", "Lower your back knee while the front foot stays flat.", "157,85 153,150 154,121 157,151 188,190 199,239 113,183 91,189", "169,118 156,174 169,152 171,182 204,184 199,239 121,225 91,189"),
     ("Walking Lunge", "none", "Take a step forward and plant the whole foot.", "Lower into the lunge, then step through.", "155,83 154,149 160,118 160,151 188,181 211,239 128,193 116,239", "170,114 163,171 173,147 174,181 207,183 211,239 130,224 116,239"),
     ("Seated Leg Curl", "seatcurl", "Start with legs extended under the pads.", "Curl your heels down and back; keep thighs seated.", "122,94 127,151 142,130 161,145 191,152 248,154", "122,94 127,151 142,130 161,145 191,152 160,211"),
-    ("Deadlift", "bar", "Start over the bar with it close to your shins.", "Stand tall with the bar close to your legs.", "174,139 116,168 175,174 174,207 158,190 153,239", "151,87 151,153 165,121 169,158 153,196 153,239"),
+    ("Deadlift", "bar", "Start over the bar with it close to your shins.", "Stand tall with the bar close to your legs.", "166,151 117,178 173,186 175,222 159,192 153,239", "151,87 151,153 165,121 169,158 153,196 153,239"),
     ("Standing Leg Curl", "standcurl", "Brace on the machine with one leg supporting you.", "Bend the working knee to bring your heel back.", "150,86 144,149 174,109 191,101 147,194 142,236 153,195 157,239", "150,86 144,149 174,109 191,101 146,194 98,158 153,195 157,239"),
     ("Romanian Deadlift", "bar", "Start standing with the bar against your thighs.", "Hinge at the hips; keep a soft bend in your knees.", "148,86 147,151 164,122 169,157 150,198 149,239", "182,126 112,151 183,162 183,198 138,194 149,239"),
     ("Lying Leg Curl", "lyingcurl", "Lie face down with the roller above your heels.", "Curl your heels toward your hips.", "99,148 167,151 88,170 107,176 211,153 257,154", "99,148 167,151 88,170 107,176 211,153 219,99"),
@@ -31,11 +31,11 @@ DEMOS = [
     ("Step-Up", "step", "Place your whole lead foot on the box.", "Drive through that foot to stand on the box.", "145,91 139,152 157,120 163,153 171,155 202,192 127,193 117,239", "201,43 201,105 217,76 216,108 197,150 202,192 178,150 173,192"),
     ("DB Bench Press", "benchdb", "Lower the dumbbells beside your chest.", "Press above the chest with wrists over elbows.", "112,156 178,158 146,182 146,146 220,193 228,239", "112,156 178,158 133,121 142,83 220,193 228,239"),
     ("Incline Chest Press", "inclinemachine", "Set the handles near your upper chest.", "Press up and forward along the machine's path.", "123,103 160,168 144,141 164,107 202,190 214,239", "123,103 160,168 163,100 203,90 202,190 214,239"),
-    ("Pec Deck", "pec", "Open your arms with a slight elbow bend.", "Bring the handles together without shrugging.", "160,92 160,158 218,105 247,95 185,186 188,234", "160,92 160,158 190,109 165,118 185,186 188,234"),
+    ("Pec Deck", "pec", "Open your arms with a slight elbow bend.", "Bring the handles together without shrugging.", "160,92 160,158 218,105 247,95 185,186 188,234", "160,92 160,158 179,105 165,119 185,186 188,234"),
     ("Barbell Bench Press", "benchbar", "Lower the bar toward your mid-to-lower chest.", "Press upward until your arms are extended.", "111,156 177,158 145,184 144,144 220,194 229,239", "111,156 177,158 128,119 138,81 220,194 229,239"),
     ("Incline DB Bench Press", "inclinedb", "Lower the dumbbells beside your upper chest.", "Press up while keeping your back on the bench.", "120,108 158,174 147,137 153,103 202,193 209,239", "120,108 158,174 141,78 155,44 202,193 209,239"),
     ("Push-Up", "mat", "Start with a straight line from shoulders to heels.", "Lower your chest while maintaining that line.", "108,145 177,174 112,193 113,239 218,196 266,231", "112,194 180,208 148,215 113,239 221,219 266,231"),
-    ("Cable Fly", "fly", "Start with arms open and elbows slightly bent.", "Sweep the handles together in front of your chest.", "160,93 160,156 221,109 254,96 188,197 193,239", "160,93 160,156 195,114 164,128 188,197 193,239"),
+    ("Cable Fly", "fly", "Start with arms open and elbows slightly bent.", "Sweep the handles together in front of your chest.", "160,93 160,156 221,109 254,96 188,197 193,239", "160,93 160,156 178,106 164,124 188,197 193,239"),
     ("Lat Pulldown", "pulldown", "Reach for the bar with a wide grip.", "Pull toward your upper chest, elbows down.", "160,110 160,169 201,73 221,42 190,201 193,239", "160,110 160,169 213,143 213,102 190,201 193,239"),
     ("Chest-Supported Row", "chestbench", "Support your chest and let the weights hang.", "Pull your elbows back and keep your chest on the pad.", "191,101 153,165 200,139 204,177 121,199 117,239", "191,101 153,165 155,108 173,137 121,199 117,239"),
     ("Machine High Row", "highrow", "Start with your arms reaching up and forward.", "Drive your elbows down and back toward your ribs.", "147,104 143,167 176,85 211,67 180,190 185,239", "147,104 143,167 128,141 164,120 180,190 185,239"),
@@ -47,9 +47,9 @@ DEMOS = [
     ("Machine Shoulder Press", "frontmachine", "Set the handles slightly above shoulder level.", "Press overhead while staying against the pad.", "160,101 160,167 208,123 208,89 185,199 190,239", "160,101 160,167 194,65 194,32 185,199 190,239"),
     ("Barbell Overhead Press", "bar", "Start with the bar at the front of your shoulders.", "Press overhead and finish over your midfoot.", "150,94 150,156 177,126 169,94 152,200 151,239", "150,94 150,156 152,65 151,30 152,200 151,239"),
     ("Front Raise", "db", "Start with the weight in front of your thighs.", "Raise it in front of you to shoulder height.", "143,87 143,151 156,121 162,155 146,197 146,239", "143,87 143,151 184,93 224,89 146,197 146,239"),
-    ("Reverse Pec Deck", "reversepec", "Face the pad and start with handles in front.", "Move your arms outward while keeping your chest supported.", "160,92 160,158 185,109 164,118 185,186 188,234", "160,92 160,158 216,105 245,94 185,186 188,234"),
+    ("Reverse Pec Deck", "reversepec", "Face the pad and start with handles in front.", "Move your arms outward while keeping your chest supported.", "160,92 160,158 178,104 164,119 185,186 188,234", "160,92 160,158 216,105 245,94 185,186 188,234"),
     ("Face Pull", "facecable", "Reach toward the rope at face height.", "Pull toward your face, hands beside your head.", "143,89 141,152 185,89 222,88 147,197 152,239", "143,89 141,152 163,110 155,78 147,197 152,239"),
-    ("Bent-Over Rear Delt Fly", "frontdb", "Hinge forward and let the weights hang.", "Raise both arms out, keeping your torso steady.", "160,110 160,150 184,145 192,181 176,196 184,239", "160,110 160,150 217,118 251,114 176,196 184,239"),
+    ("Bent-Over Rear Delt Fly", "rear-fly", "Hinge forward and let the weights hang.", "Raise both arms out, keeping your torso steady.", "176,115 129,151 175,147 178,180 142,194 145,239", "176,115 129,151 208,117 243,111 142,194 145,239"),
     ("DB Curl", "db", "Let the dumbbell hang with palm facing forward.", "Curl by bending the elbow; keep your upper arm still.", "145,88 144,152 153,124 156,157 145,196 147,239", "145,88 144,152 153,124 169,98 145,196 147,239"),
     ("Hammer Curl", "hammer", "Hold the dumbbell with your thumb pointing forward.", "Curl with the thumb up and keep the elbow still.", "145,88 144,152 153,124 156,157 145,196 147,239", "145,88 144,152 153,124 174,101 145,196 147,239"),
     ("Preacher Curl", "preacher", "Rest your upper arm on the angled pad.", "Curl while maintaining contact with the pad.", "126,91 118,158 161,127 189,159 153,185 162,239", "126,91 118,158 161,127 155,93 153,185 162,239"),
@@ -59,7 +59,7 @@ DEMOS = [
     ("Triceps Pushdown", "handhigh", "Keep your elbows by your sides and grip the handle.", "Straighten your elbows toward the floor.", "137,89 131,151 146,125 181,123 134,193 137,239", "137,89 131,151 146,125 153,163 134,193 137,239"),
     ("Triceps Dip Machine", "dip", "Sit tall with the handles near your hips.", "Press the handles down while keeping your shoulders steady.", "138,96 138,163 123,132 147,149 188,187 199,239", "138,96 138,163 136,132 146,168 188,187 199,239"),
     ("Overhead Cable Extension", "behindcable", "Face away from the pulley with hands behind your head.", "Straighten your elbows overhead without flaring them.", "161,99 144,158 177,69 151,83 172,197 188,239 125,198 113,239", "161,99 144,158 177,69 196,41 172,197 188,239 125,198 113,239"),
-    ("Skull Crusher", "skull", "Hold the EZ bar above your shoulders while lying down.", "Bend at the elbows to lower the bar behind your forehead.", "113,155 178,157 113,118 113,82 219,192 230,239", "113,155 178,157 113,118 81,139 219,192 230,239"),
+    ("Skull Crusher", "skull", "Hold the EZ bar above your shoulders while lying down.", "Bend at the elbows to lower the bar behind your forehead.", "113,155 178,157 113,118 113,82 219,192 230,239", "113,155 178,157 113,118 89,139 219,192 230,239"),
     ("Close-Grip Bench Press", "benchclose", "Lower with hands roughly shoulder-width apart.", "Press upward with elbows closer to your sides.", "111,156 177,158 143,176 148,144 219,193 230,239", "111,156 177,158 128,119 139,81 219,193 230,239"),
     ("Calf Raise", "calf", "Stand on the edge with heels lowered under control.", "Rise onto the balls of both feet.", "149,92 148,157 169,123 190,116 149,197 147,236", "148,77 148,142 169,111 190,116 149,182 149,219"),
     ("Seated Calf Raise", "seatedcalf", "Set the pad above the knees with heels lowered.", "Raise your heels while your thighs stay under the pad.", "126,104 130,166 151,134 176,152 189,169 183,232", "126,104 130,166 151,134 176,152 190,155 184,215"),
@@ -75,7 +75,10 @@ NAVY = "#122d43"
 TEAL = "#087a70"
 MUTED = "#657d8c"
 STEEL = "#809aab"
-AMBER = "#9a4919"
+LOAD = "#415866"
+LOAD_EDGE = "#2d414c"
+LOAD_FAR = "#a7b8c1"
+METAL = "#718b98"
 PANEL = "#edf5f9"
 FINISH_PANEL = "#eff9f5"
 MOTION = "#1454ad"
@@ -147,7 +150,7 @@ class Panel:
                 self.line((x, y), (x, base_y), width=3)
 
 
-def equipment(p, kind, joints):
+def equipment(p, kind, name, joints):
     shoulder, hip, elbow, hand, knee, ankle, *_ = joints
     if kind in ("benchdb", "benchbar", "benchclose", "skull", "lyingcurl"):
         p.bench((76, 168), (219 if kind == "lyingcurl" else 189, 168))
@@ -186,7 +189,7 @@ def equipment(p, kind, joints):
         p.line((109, 72), (109, 237), width=4)
         p.line((123, 105), (123, 167), fill=MUTED, width=8)
         for x in ({hand[0], 320-hand[0]} if kind == "frontmachine" else {hand[0]}):
-            p.line((x-10, hand[1]), (x+10, hand[1]), fill=AMBER, width=5)
+            p.line((x-10, hand[1]), (x+10, hand[1]), fill=LOAD, width=4)
     if kind == "mat":
         p.line((65, 244), (279, 244), width=4)
     if kind == "preacher":
@@ -194,8 +197,13 @@ def equipment(p, kind, joints):
         p.line((137, 114), (184, 152), fill=MUTED, width=8)
         p.line((171, 143), (171, 238), width=4)
     if kind in ("extension", "seatcurl", "lyingcurl", "standcurl"):
-        p.line(knee, ankle, fill=STEEL, width=3)
-        p.dot(ankle, 12, PANEL, STEEL)
+        shin = direction(knee, ankle)
+        side = (-shin[1], shin[0])
+        roller = move(ankle, side, -8 if kind in ("extension", "lyingcurl") else 8)
+        pivot = move(knee, side, -5 if kind in ("extension", "lyingcurl") else 5)
+        p.line(pivot, roller, fill=STEEL, width=4)
+        p.dot(pivot, 5, METAL, LOAD_EDGE)
+        p.dot(roller, 7, LOAD, LOAD_EDGE)
     if kind in ("calf", "seatedcalf", "calfmachine"):
         p.line((154, 237), (204, 237), (204, 244), width=7)
     if kind == "seatedcalf":
@@ -210,28 +218,46 @@ def equipment(p, kind, joints):
         anchor_y = {"lowcable": 226, "handlow": 224, "rowcable": 144, "facecable": 81, "inclinemachine": 64, "highrow": 63}.get(kind, 42)
         p.line((anchor_x, 37), (anchor_x, 242), width=3)
         p.dot((anchor_x, anchor_y), 6, PANEL, STEEL)
-        p.line((anchor_x, anchor_y), ankle if kind == "lowcable" else hand, fill=AMBER, width=3)
+        end = ankle if kind == "lowcable" else hand
+        anchor = (anchor_x, anchor_y)
+        if kind == "lowcable":
+            p.line(anchor, end, fill=METAL, width=2)
+            p.line((end[0]-4, end[1]-3), (end[0]+4, end[1]+2), fill=LOAD, width=4)
+        elif kind in ("inclinemachine", "highrow"):
+            p.line(anchor, end, fill=MUTED, width=5)
+            p.dot(end, 5, LOAD)
+        else:
+            cable_grip(p, anchor, end, rope=name in {"Face Pull", "Cable Crunch", "Overhead Cable Extension"})
     if kind in ("pec", "reversepec", "fly"):
         p.line((46, 71), (46, 242), width=4)
         p.line((274, 71), (274, 242), width=4)
-        p.line((274, 86), hand, fill=STEEL, width=3)
-        p.line((46, 86), (320-hand[0], hand[1]), fill=STEEL, width=3)
+        if kind == "fly":
+            cable_grip(p, (274, 86), hand)
+            cable_grip(p, (46, 86), (320-hand[0], hand[1]))
+        else:
+            p.line((274, 86), hand, fill=MUTED, width=4)
+            p.line((46, 86), (320-hand[0], hand[1]), fill=MUTED, width=4)
+            p.dot(hand, 5, LOAD)
+            p.dot((320-hand[0], hand[1]), 5, LOAD)
     if kind in ("pullup", "pullupside"):
         p.line((72, 41), (248, 41), fill=MUTED, width=7)
         p.line((73, 41), (73, 242), width=4)
     if kind == "pulldown":
         p.line((88, 36), (88, 242), width=4)
         p.line((88, 36), (160, 36), width=4)
-        p.line((160, 36), (160, hand[1]), fill=AMBER, width=3)
+        p.line((160, 36), (160, hand[1]), fill=METAL, width=2)
         p.line((320-hand[0]-8, hand[1]), (hand[0]+8, hand[1]), fill=MUTED, width=6)
     if kind == "wheel":
-        p.dot((hand[0], 235), 10, PANEL, AMBER)
-        p.dot((hand[0], 235), 3, AMBER)
+        wheel = (hand[0], 235)
+        p.dot(wheel, 12, LOAD_EDGE)
+        p.dot(wheel, 8, METAL)
+        p.line(hand, wheel, fill=LOAD_EDGE, width=4)
+        p.dot(wheel, 3, WHITE)
 
 
 FRONT = {"pec", "reversepec", "fly", "pulldown", "pullup", "frontdb", "frontmachine"}
 BAR = {"bar", "ez", "benchbar", "benchclose", "skull", "backbar", "hipbench"}
-DUMBBELL = {"db", "hammer", "benchdb", "inclinedb", "frontdb", "chestbench", "onebench", "goblet", "preacher"}
+DUMBBELL = {"db", "hammer", "benchdb", "inclinedb", "frontdb", "chestbench", "onebench", "preacher", "rear-fly"}
 
 
 def direction(start, end):
@@ -246,6 +272,67 @@ def move(point, vector, distance):
 
 def mix(start, end, amount):
     return (start[0] + (end[0] - start[0]) * amount, start[1] + (end[1] - start[1]) * amount)
+
+
+def cable_grip(p, anchor, hand, rope=False):
+    towards = direction(hand, anchor)
+    side = (-towards[1], towards[0])
+    clip = move(hand, towards, 10 if rope else 8)
+    p.line(anchor, clip, fill=METAL, width=2)
+    if rope:
+        for sign in (-1, 1):
+            end = move(move(hand, towards, -1), side, 4 * sign)
+            p.line(clip, end, fill=LOAD, width=3)
+            p.dot(end, 2.5, LOAD_EDGE)
+    else:
+        ends = [move(hand, side, 5), move(hand, side, -5)]
+        p.line(ends[0], clip, ends[1], fill=LOAD, width=2)
+        p.line(*ends, fill=LOAD_EDGE, width=4)
+
+
+def dumbbell(p, grip, axis, size):
+    side = (-axis[1], axis[0])
+    p.line(move(grip, axis, -size), move(grip, axis, size), fill=METAL, width=3)
+    # Compact hex heads leave the handle and grip visible at phone size.
+    for offset in (-size, size):
+        center = move(grip, axis, offset)
+        shape = [move(move(center, axis, x), side, y)
+                 for x, y in [(-3.5, -3), (-1.5, -5), (1.5, -5),
+                              (3.5, -3), (3.5, 3), (1.5, 5), (-1.5, 5), (-3.5, 3)]]
+        p.shape(shape, LOAD, LOAD_EDGE)
+        p.line(move(move(center, axis, -1), side, -2.5),
+               move(move(center, axis, 1), side, -2.5), fill=METAL, width=1)
+
+
+def kettlebell(p, grip):
+    x, y = grip
+    p.line((x-7, y+9), (x-5, y-3), (x+5, y-3), (x+7, y+9), fill=LOAD_EDGE, width=4)
+    p.dot((x, y+13), 9, LOAD, LOAD_EDGE)
+    p.line((x-5, y+20), (x+5, y+20), fill=LOAD_EDGE, width=2)
+
+
+def barbell(p, center, kind, name):
+    # Side views foreshorten the shaft. The near round plate stays clear of the grip.
+    axis = (-.92, .39) if kind == "backbar" else (.94, -.34)
+    radius = 18 if name in {"Deadlift", "Romanian Deadlift"} else 9 if kind in {"ez", "skull"} else 12
+    if name == "Deadlift":
+        axis = (.94, .34)
+    near = move(center, axis, radius + 8)
+    far = move(center, axis, -12)
+    if kind in {"backbar", "hipbench"}:
+        # From this angle the athlete hides the far plate.
+        far = center
+    else:
+        p.dot(far, radius * .72, LOAD_FAR, METAL)
+    if kind in {"ez", "skull"}:
+        turn = (-axis[1], axis[0])
+        p.line(far, move(move(center, axis, -6), turn, 2), move(move(center, axis, 6), turn, -2),
+               near, fill=METAL, width=3)
+    else:
+        p.line(far, near, fill=METAL, width=4)
+    p.dot(near, radius, LOAD, LOAD_EDGE)
+    p.dot(near, radius * .75, LOAD, METAL)
+    p.dot(near, 3, WHITE, METAL)
 
 
 def tapered_limb(p, start, end, radii, fill):
@@ -344,6 +431,16 @@ def draw_head(p, shoulder, hip, frontal, kind, name):
 def figure(p, kind, name, joints):
     shoulder, hip, elbow, hand, knee, ankle, *extra = joints
     frontal = kind in FRONT
+    if kind == "rear-fly":
+        # An oblique view keeps the hip hinge and both dumbbell paths visible.
+        far_shoulder = (shoulder[0]-9, shoulder[1]-4)
+        far_elbow = (2*far_shoulder[0]-elbow[0], elbow[1]-11)
+        far_hand = (2*far_shoulder[0]-hand[0], hand[1]-14)
+        arm(p, far_shoulder, far_elbow, far_hand, True)
+        dumbbell(p, far_hand, (.92, -.39), 8)
+        p.dot(far_hand, 3.8, SKIN_SHADOW)
+        leg(p, hip, (knee[0]-12, knee[1]-2), (ankle[0]-13, ankle[1]-4),
+            (ankle[0], ankle[1]+1), True)
     if frontal:
         arm(p, (136, shoulder[1]), (320-elbow[0], elbow[1]), (320-hand[0], hand[1]), True)
         leg(p, (148, hip[1]), (320-knee[0], knee[1]), (320-ankle[0], ankle[1]),
@@ -364,22 +461,27 @@ def figure(p, kind, name, joints):
     draw_head(p, shoulder, hip, frontal, kind, name)
     arm(p, near_shoulder, elbow, hand)
     if kind in BAR:
-        point = hip if kind == "hipbench" else (shoulder[0]-8, shoulder[1]-4) if kind == "backbar" else hand
-        x, y = point
-        p.line((x-19, y), (x+19, y), fill=AMBER, width=4)
-        for side in (-1, 1):
-            p.line((x+14*side, y-9), (x+14*side, y+9), fill=AMBER, width=6)
+        grip = (shoulder[0]-7, shoulder[1]-4) if kind == "backbar" else hand
+        barbell(p, grip, kind, name)
+        if kind == "hipbench":
+            p.line((hand[0]-6, hand[1]+3), (hand[0]+5, hand[1]-4), fill=LOAD_EDGE, width=4)
+        p.dot(hand, 4, SKIN)
+    elif kind == "goblet":
+        kettlebell(p, hand)
+        p.dot(hand, 4, SKIN)
     elif kind in DUMBBELL:
-        hands = [hand, (320-hand[0], hand[1])] if frontal else [hand]
-        for x, y in hands:
-            if kind == "hammer":
-                p.line((x, y-14), (x, y+14), fill=AMBER, width=6)
-                p.line((x-7, y-11), (x+7, y-11), fill=AMBER, width=6)
-                p.line((x-7, y+11), (x+7, y+11), fill=AMBER, width=6)
-            else:
-                p.line((x-13, y), (x+13, y), fill=AMBER, width=5)
-                p.line((x-9, y-7), (x-9, y+7), fill=AMBER, width=5)
-                p.line((x+9, y-7), (x+9, y+7), fill=AMBER, width=5)
+        axis = (.92, -.39)
+        if frontal:
+            axis = (1, 0)
+        elif kind == "hammer":
+            forearm = direction(elbow, hand)
+            axis = (-forearm[1], forearm[0])
+        dumbbell(p, hand, axis, 8 if kind in {"frontdb", "db", "hammer", "preacher"} else 10)
+        p.dot(hand, 3.8, SKIN)
+        if frontal:
+            other = (320-hand[0], hand[1])
+            dumbbell(p, other, axis, 8)
+            p.dot(other, 3.8, SKIN_SHADOW)
 
 
 def annotate_motion(panel, kind, name, start, finish):
@@ -398,16 +500,35 @@ def annotate_motion(panel, kind, name, start, finish):
     first, last = start[joint], finish[joint]
     if math.dist(first, last) < 12:
         return
-    center = finish[1][0]
-    side = 1 if (first[0] + last[0]) / 2 >= center else -1
-    if joint == 1:
-        side = -1
-    shift = side * (27 if joint in {0, 1} else 17)
-    top_clearance = 42 - min(first[1], last[1])
-    vertical_shift = max(0, top_clearance)
-    start_arrow = (max(17, min(300, first[0] + shift)), min(242, first[1] + vertical_shift))
-    end_arrow = (max(17, min(300, last[0] + shift)), min(242, last[1] + vertical_shift))
-    panel.arrow(start_arrow, end_arrow)
+    travel = direction(first, last)
+    normal = (-travel[1], travel[0])
+    center = mix(first, last, .5)
+    half_length = min(25, math.dist(first, last) / 2)
+    clearance = 47 if kind in BAR else 37
+    shoulder, hip, elbow, hand, knee, ankle, *extra = finish
+    body = list(finish)
+    body.extend(mix(a, b, .5) for a, b in
+                [(shoulder, hip), (shoulder, elbow), (elbow, hand), (hip, knee), (knee, ankle)])
+    up = (0, -1) if kind in FRONT else direction(hip, shoulder)
+    body.append(move(shoulder, up, 21))
+    if kind in FRONT:
+        body.extend((320-x, y) for x, y in tuple(body))
+    for offset in (clearance, clearance + 14, clearance + 28):
+        candidates = []
+        for side in (-1, 1):
+            middle = move(center, normal, side * offset)
+            start_arrow = move(middle, travel, -half_length)
+            end_arrow = move(middle, travel, half_length)
+            if not all(14 <= x <= 306 and 28 <= y <= 240 for x, y in (start_arrow, end_arrow)):
+                continue
+            distance = min(math.dist(point, joint_pos) for point in (start_arrow, middle, end_arrow)
+                           for joint_pos in body)
+            if distance >= 21:
+                candidates.append((distance, start_arrow, end_arrow))
+        if candidates:
+            _, start_arrow, end_arrow = max(candidates)
+            panel.arrow(start_arrow, end_arrow)
+            break
 
 
 def render():
@@ -425,7 +546,7 @@ def render():
                 panel.fill((0, 0), (319, 263), FINISH_PANEL)
             art = Panel(image, phase * 320, artwork=True)
             art.line((22, 248), (298, 248), width=2)
-            equipment(art, kind, joints)
+            equipment(art, kind, name, joints)
             figure(art, kind, name, joints)
             if phase:
                 annotate_motion(art, kind, name, start, finish)
