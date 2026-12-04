@@ -19,6 +19,8 @@ self.addEventListener('install', event => {
     const images = Object.values(await catalog.json()).filter(Boolean).map(asset => asset.file);
     if (!images.every(path => exerciseImage.test(path))) throw new Error('Invalid exercise image catalog');
     await cache.addAll([...ASSETS, ...images].map(asset => new Request(asset, { cache: 'reload' })));
+    // This artwork-only release can take over without waiting for workout tabs to close.
+    await self.skipWaiting();
   })());
 });
 
