@@ -1,6 +1,7 @@
 """Render Rep Harbor's original exercise diagrams. Requires Pillow and DejaVu Sans."""
 
 import json
+import math
 from pathlib import Path
 import re
 
@@ -12,7 +13,7 @@ ASSETS = ROOT / "exercise-images"
 # An optional extra leg lists knee and ankle for unilateral movements.
 # Coordinates are in a 320 × 264 panel. The equipment is drawn independently.
 DEMOS = [
-    ("Leg Press", "press", "Set both feet flat on the plate.", "Press without snapping your knees straight.", "116,119 151,176 130,150 149,170 194,124 227,102", "116,119 151,176 130,150 149,170 202,141 249,106"),
+    ("Leg Press", "press", "Set both feet flat on the plate.", "Press without snapping your knees straight.", "116,119 151,176 130,150 149,170 152,112 207,119", "116,119 151,176 130,150 149,170 200,133 249,89"),
     ("Leg Extension", "extension", "Line up your knees with the pivot.", "Straighten your knees and keep your hips seated.", "123,94 130,151 140,130 152,151 191,153 183,211", "123,94 130,151 140,130 152,151 191,153 248,155"),
     ("Squat", "backbar", "Set the bar on your upper back.", "Bend at the hips and knees; keep feet planted.", "158,83 152,151 140,111 153,81 154,197 155,239", "153,108 123,165 137,138 146,105 174,170 155,239"),
     ("Goblet Squat", "goblet", "Hold the weight in front of your chest.", "Sit down between your hips with heels planted.", "146,85 145,151 170,124 175,100 147,197 146,239", "148,117 122,169 173,150 181,129 173,177 146,239"),
@@ -70,13 +71,22 @@ DEMOS = [
     ("Ab Wheel Rollout", "wheel", "Kneel with the wheel below your shoulders.", "Roll forward as far as you can keep your trunk braced.", "166,145 122,170 176,183 187,225 137,232 96,239", "196,176 145,195 224,197 257,225 137,232 96,239"),
 ]
 
-NAVY = "#163c55"
-TEAL = "#007f78"
+NAVY = "#122d43"
+TEAL = "#087a70"
 MUTED = "#657d8c"
 STEEL = "#809aab"
 AMBER = "#9a4919"
-PANEL = "#f1f7fa"
+PANEL = "#edf5f9"
+FINISH_PANEL = "#eff9f5"
+MOTION = "#1454ad"
 WHITE = "#ffffff"
+SHIRT = "#2a5276"
+SHIRT_LIGHT = "#497395"
+PANTS = "#137c72"
+FAR_PANTS = "#4a716d"
+SKIN = "#c78561"
+SKIN_SHADOW = "#a46d57"
+HAIR = "#303648"
 SCALE = 2
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
@@ -86,12 +96,16 @@ def points(encoded):
 
 
 class Panel:
-    def __init__(self, image, offset):
+    def __init__(self, image, offset, *, artwork=False):
         self.draw = ImageDraw.Draw(image)
         self.offset = offset
+        self.artwork = artwork
 
     def xy(self, point):
-        return ((point[0] + self.offset) * SCALE, point[1] * SCALE)
+        x, y = point
+        if self.artwork:
+            y = y * .89 + 26
+        return ((x + self.offset) * SCALE, y * SCALE)
 
     def line(self, *path, fill=STEEL, width=5):
         self.draw.line([self.xy(point) for point in path], fill, width * SCALE, joint="curve")
@@ -103,6 +117,28 @@ class Panel:
 
     def text(self, point, message, size, fill=NAVY):
         self.draw.text(self.xy(point), message, fill, font=ImageFont.truetype(FONT, size * SCALE))
+
+    def shape(self, path, fill, outline=None):
+        self.draw.polygon([self.xy(point) for point in path], fill, outline, SCALE if outline else 1)
+
+    def fill(self, left, right, color):
+        self.draw.rectangle((*self.xy(left), *self.xy(right)), fill=color)
+
+    def arrow(self, start, end):
+        dx = end[0] - start[0]
+        dy = end[1] - start[1]
+        length = math.hypot(dx, dy)
+        if length < 12:
+            return
+        ux, uy = dx / length, dy / length
+        tip = end
+        base = (tip[0] - ux * 10, tip[1] - uy * 10)
+        left = (base[0] - uy * 5, base[1] + ux * 5)
+        right = (base[0] + uy * 5, base[1] - ux * 5)
+        self.line(start, base, fill=WHITE, width=6)
+        self.line(start, base, fill=MOTION, width=3)
+        triangle = [self.xy(point) for point in (tip, left, right)]
+        self.draw.polygon(triangle, fill=MOTION, outline=WHITE, width=SCALE)
 
     def bench(self, left, right, base_y=240):
         self.line(left, right, fill=MUTED, width=9)
@@ -198,44 +234,135 @@ BAR = {"bar", "ez", "benchbar", "benchclose", "skull", "backbar", "hipbench"}
 DUMBBELL = {"db", "hammer", "benchdb", "inclinedb", "frontdb", "chestbench", "onebench", "goblet", "preacher"}
 
 
-def figure(p, kind, joints):
+def direction(start, end):
+    dx, dy = end[0] - start[0], end[1] - start[1]
+    length = math.hypot(dx, dy)
+    return (dx / length, dy / length) if length else (0, -1)
+
+
+def move(point, vector, distance):
+    return (point[0] + vector[0] * distance, point[1] + vector[1] * distance)
+
+
+def mix(start, end, amount):
+    return (start[0] + (end[0] - start[0]) * amount, start[1] + (end[1] - start[1]) * amount)
+
+
+def tapered_limb(p, start, end, radii, fill):
+    axis = direction(start, end)
+    side = (-axis[1], axis[0])
+    contour = [(mix(start, end, i / (len(radii) - 1)), radius) for i, radius in enumerate(radii)]
+    p.shape(
+        [move(point, side, radius) for point, radius in contour]
+        + [move(point, side, -radius) for point, radius in reversed(contour)],
+        fill,
+    )
+    p.dot(end, radii[-1], fill)
+
+
+def arm(p, shoulder, elbow, hand, distant=False):
+    skin = SKIN_SHADOW if distant else SKIN
+    sleeve = mix(shoulder, elbow, .42)
+    tapered_limb(p, shoulder, elbow, (6.5, 6.8, 4.9), skin)
+    tapered_limb(p, elbow, hand, (4.9, 5.2, 3.4), skin)
+    p.dot(shoulder, 7, NAVY if distant else SHIRT)
+    tapered_limb(p, shoulder, sleeve, (6.9, 7.3, 6.3), NAVY if distant else SHIRT)
+    p.dot(hand, 4.6, skin)
+    p.dot(move(hand, direction(hand, elbow), 2), 3, skin)
+
+
+def shoe(p, ankle, toe):
+    along = direction(ankle, toe)
+    side = (-along[1], along[0])
+    heel = move(ankle, along, -4)
+    p.shape(
+        [move(heel, side, -3), move(mix(ankle, toe, .42), side, -3),
+         move(mix(ankle, toe, .77), side, -1.5), toe,
+         move(toe, side, 3), move(heel, side, 3)],
+        NAVY,
+    )
+    p.line(move(heel, side, 3), move(toe, side, 3), fill=WHITE, width=1)
+
+
+def leg(p, hip, knee, ankle, toe, distant=False):
+    fabric = FAR_PANTS if distant else PANTS
+    tapered_limb(p, hip, knee, (9.5, 9, 6.4), fabric)
+    tapered_limb(p, knee, ankle, (6.4, 7.2, 3.7), fabric)
+    p.line(mix(knee, ankle, .14), mix(knee, ankle, .73), fill=FAR_PANTS if not distant else MUTED, width=1)
+    shoe(p, ankle, toe)
+
+
+def torso(p, shoulder, hip, frontal):
+    axis = direction(shoulder, hip)
+    side = (-axis[1], axis[0])
+    widths = (22, 20, 14, 16) if frontal else (9, 12, 8, 10)
+    centers = [move(shoulder, axis, -3), mix(shoulder, hip, .25),
+               mix(shoulder, hip, .64), move(hip, axis, 4)]
+    p.shape([move(point, side, width) for point, width in zip(centers, widths)]
+            + [move(point, side, -width) for point, width in reversed(list(zip(centers, widths)))],
+            SHIRT, NAVY)
+    p.line(move(centers[1], side, widths[1] - 3), move(centers[2], side, widths[2] - 3),
+           move(centers[3], side, widths[3] - 3), fill=SHIRT_LIGHT, width=2)
+    p.line(move(centers[3], side, widths[3] - 1), move(centers[3], side, 1 - widths[3]),
+           fill=NAVY, width=2)
+
+
+def draw_head(p, shoulder, hip, frontal, kind, name):
+    # Rotate the profile with the posture so the neck stays aligned on a bench or hinge.
+    up = (0, -1) if frontal else direction(hip, shoulder)
+    forward = (-up[1], up[0])
+    if kind == "lyingcurl" or name == "Push-Up":
+        forward = (-forward[0], -forward[1])
+    center = move(shoulder, up, 21)
+
+    def profile(x, y):
+        return move(move(center, forward, x), up, y)
+
+    p.line(shoulder, move(center, up, -8), fill=SKIN_SHADOW, width=7)
+    if frontal:
+        p.shape([profile(x, y) for x, y in
+                 [(-9, 11), (-5, 14), (6, 14), (10, 9), (10, 0), (8, -8),
+                  (4, -12), (-4, -12), (-8, -8), (-10, 0)]], SKIN, NAVY)
+        p.shape([profile(x, y) for x, y in
+                 [(-10, 1), (-10, 9), (-5, 14), (6, 14), (10, 9), (10, 2),
+                  (5, 7), (-3, 7)]], HAIR)
+        if kind != "reversepec":
+            for x in (-4, 4):
+                p.dot(profile(x, 0), 1.1, NAVY)
+            p.line(profile(-3, -6), profile(3, -6), fill=SKIN_SHADOW, width=1)
+        return
+
+    p.shape([profile(x, y) for x, y in
+             [(-9, 8), (-5, 13), (4, 13), (9, 9), (10, 4), (10, 1), (13, -2),
+              (10, -4), (9, -8), (6, -12), (-1, -12), (-7, -8), (-10, -1)]], SKIN, NAVY)
+    p.shape([profile(x, y) for x, y in
+             [(-10, -3), (-10, 8), (-5, 13), (4, 13), (9, 9), (6, 7),
+              (1, 8), (-3, 5), (-5, 0), (-6, -3)]], HAIR)
+    p.dot(profile(7, 1), 1.1, NAVY)
+
+
+def figure(p, kind, name, joints):
     shoulder, hip, elbow, hand, knee, ankle, *extra = joints
     frontal = kind in FRONT
     if frontal:
-        for a, b, c in (
-            ((136, shoulder[1]), (320-elbow[0], elbow[1]), (320-hand[0], hand[1])),
-            ((148, hip[1]), (320-knee[0], knee[1]), (320-ankle[0], ankle[1])),
-        ):
-            p.line(a, b, c, fill=MUTED, width=8)
-        near_shoulder = (184, shoulder[1])
-        near_hip = (172, hip[1])
-        p.line((136, shoulder[1]), near_shoulder, fill=NAVY, width=13)
-        p.line((148, hip[1]), near_hip, fill=NAVY, width=12)
-        p.line(ankle, (ankle[0]+13, ankle[1]+4), fill=TEAL, width=7)
-        p.line((320-ankle[0], ankle[1]), (307-ankle[0], ankle[1]+4), fill=MUTED, width=7)
+        arm(p, (136, shoulder[1]), (320-elbow[0], elbow[1]), (320-hand[0], hand[1]), True)
+        leg(p, (148, hip[1]), (320-knee[0], knee[1]), (320-ankle[0], ankle[1]),
+            (307-ankle[0], ankle[1]+4), True)
+        near_shoulder, near_hip = (184, shoulder[1]), (172, hip[1])
+        toe = (ankle[0]+13, ankle[1]+4)
     else:
         near_shoulder, near_hip = shoulder, hip
         if extra:
             rear_knee, rear_ankle = extra
-            p.line(hip, rear_knee, rear_ankle, fill=MUTED, width=8)
-            p.line(rear_ankle, (rear_ankle[0]+11, rear_ankle[1]+5), fill=MUTED, width=6)
+            leg(p, hip, rear_knee, rear_ankle, (rear_ankle[0]+11, min(246, rear_ankle[1]+5)), True)
         dx, dy = (12, 12) if kind not in ("lyingcurl", "chestbench", "pullupside") else (-11, 8)
         if kind in ("calf", "seatedcalf", "calfmachine"):
             dx, dy = 19, 235-ankle[1]
-        p.line(ankle, (ankle[0]+dx, min(244, ankle[1]+dy)), fill=TEAL, width=7)
-    p.line(hip, shoulder, fill=NAVY, width=16)
-    p.line(near_hip, knee, ankle, fill=TEAL, width=9)
-    p.line(near_shoulder, elbow, hand, fill=NAVY, width=8)
-    for point in (knee, elbow):
-        p.dot(point, 4, WHITE)
-    horizontal = hip[0] - shoulder[0]
-    if abs(horizontal) > 36:
-        head = (shoulder[0] + (-22 if horizontal > 0 else 22), shoulder[1]-12)
-    else:
-        head = (shoulder[0], shoulder[1]-23)
-    p.line(shoulder, head, fill=NAVY, width=5)
-    p.dot(head, 13, NAVY)
-    p.dot((head[0], head[1]-1), 9, PANEL)
+        toe = (ankle[0]+dx, min(244, ankle[1]+dy))
+    leg(p, near_hip, knee, ankle, toe)
+    torso(p, shoulder, hip, frontal)
+    draw_head(p, shoulder, hip, frontal, kind, name)
+    arm(p, near_shoulder, elbow, hand)
     if kind in BAR:
         point = hip if kind == "hipbench" else (shoulder[0]-8, shoulder[1]-4) if kind == "backbar" else hand
         x, y = point
@@ -255,24 +382,58 @@ def figure(p, kind, joints):
                 p.line((x+9, y-7), (x+9, y+7), fill=AMBER, width=5)
 
 
+def annotate_motion(panel, kind, name, start, finish):
+    # Follow the working joint rather than moving a planted hand or foot.
+    if kind in {"press", "extension", "seatcurl", "lyingcurl", "standcurl", "lowcable", "calf", "seatedcalf", "calfmachine"}:
+        joint = 5  # ankle or foot plate
+    elif kind in {"backbar", "goblet", "hack", "splitbench", "hipbench", "step", "pullup", "none"} or name == "Glute Bridge":
+        joint = 1  # hips
+    elif name in {"Hanging Knee Raise", "Reverse Crunch"}:
+        joint = 4
+    elif name in {"Push-Up", "Cable Crunch"}:
+        joint = 0
+    else:
+        joint = 3  # working hand or loaded handle
+
+    first, last = start[joint], finish[joint]
+    if math.dist(first, last) < 12:
+        return
+    center = finish[1][0]
+    side = 1 if (first[0] + last[0]) / 2 >= center else -1
+    if joint == 1:
+        side = -1
+    shift = side * (27 if joint in {0, 1} else 17)
+    top_clearance = 42 - min(first[1], last[1])
+    vertical_shift = max(0, top_clearance)
+    start_arrow = (max(17, min(300, first[0] + shift)), min(242, first[1] + vertical_shift))
+    end_arrow = (max(17, min(300, last[0] + shift)), min(242, last[1] + vertical_shift))
+    panel.arrow(start_arrow, end_arrow)
+
+
 def render():
     html = (ROOT / "index.html").read_text()
     built_in = set(re.findall(r'"([^"]+)"', html.split("const BASE_MENU=")[1].split("const startWeights")[0]))
     catalog = {}
-    for name, kind, start, finish, first, second in DEMOS:
+    for name, kind, start_cue, finish_cue, first, second in DEMOS:
         slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
         file = f"{slug}.webp"
         image = Image.new("RGB", (640*SCALE, 264*SCALE), PANEL)
-        for phase, encoded in enumerate((first, second)):
-            panel = Panel(image, phase*320)
-            panel.text((12, 10), ("1  START", "2  FINISH")[phase], 14)
-            panel.line((22, 248), (298, 248), width=2)
-            joints = points(encoded)
-            equipment(panel, kind, joints)
-            figure(panel, kind, joints)
-        Panel(image, 0).line((319, 0), (319, 264), fill=WHITE, width=4)
+        start, finish = points(first), points(second)
+        for phase, joints in enumerate((start, finish)):
+            panel = Panel(image, phase * 320)
+            if phase:
+                panel.fill((0, 0), (319, 263), FINISH_PANEL)
+            art = Panel(image, phase * 320, artwork=True)
+            art.line((22, 248), (298, 248), width=2)
+            equipment(art, kind, joints)
+            figure(art, kind, name, joints)
+            if phase:
+                annotate_motion(art, kind, name, start, finish)
+            panel.fill((0, 0), (319, 25), TEAL if phase else NAVY)
+            panel.text((12, 4), ("START", "FINISH")[phase], 15, WHITE)
+        Panel(image, 0).line((319, 0), (319, 264), fill=WHITE, width=2)
         image.save(ASSETS / file, "WEBP", quality=83, method=6)
-        catalog[name] = {"file": f"exercise-images/{file}", "label": name, "start": start, "finish": finish}
+        catalog[name] = {"file": f"exercise-images/{file}", "label": name, "start": start_cue, "finish": finish_cue}
     if built_in != set(catalog) or len(DEMOS) != len(catalog):
         raise SystemExit(f"Catalog differs from built-in menu: {built_in ^ set(catalog)}")
     (ASSETS / "catalog.json").write_text(json.dumps(catalog, indent=2, ensure_ascii=False) + "\n")

@@ -1,6 +1,6 @@
 # Exercise demonstrations
 
-Rep Harbor's built-in demos are original vector-style illustrations rendered to WebP from hand-authored poses and equipment in `tools/draw-exercise-demos.py`. Every built-in exercise has a start and finish pose and matching text cues. No photos, stock images, or third-party exercise artwork are used in the demos.
+Rep Harbor's built-in demos are original vector-style illustrations rendered to WebP from hand-authored poses and equipment in `tools/draw-exercise-demos.py`. The same illustrated athlete appears across standing, seated, and floor movements. Every built-in exercise has a start and finish pose and matching text cues. Blue arrows show the movement direction in the finishing panel. No photos, stock images, or third-party exercise artwork are used in the demos.
 
 To regenerate the panels and catalog, run `python tools/draw-exercise-demos.py` from the repository root. The authoring script uses Pillow and the DejaVu Sans font. The app loads the generated files directly and requires no Python runtime or image service.
 
