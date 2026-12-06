@@ -1,9 +1,9 @@
 const CACHE_PREFIX = 'rep-harbor-';
-const CACHE = CACHE_PREFIX + 'v84';
+const CACHE = CACHE_PREFIX + 'v85';
 const ASSETS = [
   './', './index.html', './shark.js?v=3', './shark-frames.json?v=1',
   './female-shark-sheet.webp?v=1', './female-shark.webp?v=1',
-  './weight.js?v=14', './milestones.js?v=2', './progress-photos.js?v=1',
+  './weight.js?v=16', './milestones.js?v=2', './progress-photos.js?v=1',
   './exercise-images.js?v=2', './exercise-images/catalog.json', './exercise-images/placeholder.svg',
   './manifest.webmanifest', './rep-harbor-180.png?v=12',
   './rep-harbor-192.png?v=12', './rep-harbor-512.png?v=12',
@@ -19,8 +19,6 @@ self.addEventListener('install', event => {
     const images = Object.values(await catalog.json()).filter(Boolean).map(asset => asset.file);
     if (!images.every(path => exerciseImage.test(path))) throw new Error('Invalid exercise image catalog');
     await cache.addAll([...ASSETS, ...images].map(asset => new Request(asset, { cache: 'reload' })));
-    // This artwork-only release can take over without waiting for workout tabs to close.
-    await self.skipWaiting();
   })());
 });
 

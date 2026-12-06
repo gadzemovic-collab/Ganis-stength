@@ -1043,6 +1043,9 @@ body:not(:has(#train.active)) .app-bottom .rest-float:not(.timer-running),body:h
 .exercise-image-dialog .row{flex-wrap:wrap}
 .exercise-image-dialog button{min-height:44px}
 .exercise-image-dialog input[type=range]{padding:0;min-height:34px}
+.copy-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.copy-actions button,.copy-details-button{min-height:44px}
+.copy-details-dialog textarea{display:block;width:100%;max-width:100%;min-height:140px;margin:8px 0 12px;padding:10px;border:1px solid var(--blue-border);border-radius:8px;background:#fff;color:var(--text);font:inherit;font-size:16px}
 </style>
 </head>
 
@@ -1106,8 +1109,9 @@ class="screen active"
 
 <div class="card">
 
-<div class="row">
+<div class="row copy-actions">
 
+<button type="button" class="secondary" onclick="copyCurrentWorkout()">Copy current workout</button>
 <button
 class="primary"
 style="flex:1"
@@ -1288,7 +1292,7 @@ class="chart"
 </section>
 
 <section id="weight" class="screen"><div class="progress-tabs" role="group" aria-label="Progress section"><button type="button" class="secondary" onclick="showProgress('charts')" aria-pressed="false">Strength</button><button type="button" class="secondary selected" onclick="showProgress('weight')" aria-pressed="true">Weight</button><button type="button" class="secondary" onclick="showProgress('milestones')" aria-pressed="false">Goals</button></div>
-<div class="weight-heading"><h2>Weight progress</h2><p class="muted">Your plan, weekly check-ins and progress in one place.</p></div>
+<div class="weight-heading"><div class="row between copy-actions"><h2>Weight progress</h2><button type="button" class="secondary small" id="copyWeightDetails" onclick="copyWeightTrackerDetails()" disabled>Copy weight details</button></div><p class="muted">Your plan, weekly check-ins and progress in one place.</p></div>
 <div class="card"><h2>Log weight</h2><p id="weeklyDue" class="muted"></p><form id="weeklyWeightForm" onsubmit="saveWeeklyWeight(event)"><div class="weekly-date"><div><label for="weeklyWeightDate">Weigh-in date</label><input id="weeklyWeightDate" type="date" required onchange="focusWeeklyField('weeklyWeight')"></div><button type="button" class="secondary small" onclick="useTodayForWeighIn()">Today</button></div><div class="weekly-entry-fields"><div><label for="weeklyWeight">Weight (lb)</label><input id="weeklyWeight" type="text" inputmode="decimal" enterkeyhint="next" required onkeydown="weeklyEntryNext(event,'weeklyBF')"><button type="button" class="entry-next" onclick="focusWeeklyField('weeklyBF')">Next: body fat % →</button></div><div><label for="weeklyBF">Body fat % <span class="weight-optional">Optional</span></label><input id="weeklyBF" type="text" inputmode="decimal" enterkeyhint="done" placeholder="Optional"></div></div><div class="row"><button id="weighInSubmit" type="submit" class="primary">Save weigh-in</button><button id="cancelWeighInButton" type="button" class="secondary" onclick="cancelWeighInEdit()" hidden>Cancel edit</button></div></form></div>
 <div class="card"><h2>Your weigh-ins</h2><div id="weeklyWeightLog"></div></div><details id="weightPlanDetails" class="card" open><summary class="weight-section-title">Your plan <span class="weight-optional">Optional targets</span></summary>
 <form id="weightPlanForm" onsubmit="saveWeightPlan(event)">
@@ -1311,10 +1315,17 @@ class="chart"
 <div><label for="rhGoalNote">Name or note</label><input id="rhGoalNote" maxlength="80" placeholder="Reassess physique"></div></div>
 <button class="primary" type="submit">Add goal</button></form></div>
 </section>
-<section id="workoutSummary" class="screen" aria-labelledby="workoutSummaryTitle"><div class="card"><h2 id="workoutSummaryTitle">Workout saved</h2><p id="workoutSummaryDate" class="muted"></p><p id="workoutSummaryTotals" class="summary-totals"></p><div id="workoutSummaryExercises"></div><div class="summary-actions"><button type="button" class="primary" onclick="viewFinishedWorkout()">View in History</button><button type="button" class="secondary" onclick="startAnotherWorkout()">Start another workout</button></div></div></section>
+<section id="workoutSummary" class="screen" aria-labelledby="workoutSummaryTitle"><div class="card"><h2 id="workoutSummaryTitle">Workout saved</h2><p id="workoutSummaryDate" class="muted"></p><p id="workoutSummaryTotals" class="summary-totals"></p><div id="workoutSummaryExercises"></div><div class="summary-actions"><button type="button" class="primary" onclick="viewFinishedWorkout()">View in History</button><button type="button" class="secondary" onclick="copyWorkoutDetails(finishedSession)">Copy workout</button><button type="button" class="secondary" onclick="startAnotherWorkout()">Start another workout</button></div></div></section>
 </main>
 
 
+<dialog id="copyDetailsDialog" class="exercise-picker copy-details-dialog" aria-labelledby="copyDetailsTitle">
+ <h2 id="copyDetailsTitle">Copy details</h2>
+ <p id="copyDetailsHelp" class="muted">Select the text below and use your device’s Copy command.</p>
+ <label for="copyDetailsText">Text to copy</label>
+ <textarea id="copyDetailsText" rows="8" readonly aria-describedby="copyDetailsHelp"></textarea>
+ <form method="dialog"><button type="submit" class="secondary copy-details-button">Close</button></form>
+</dialog>
 <dialog id="finishReview" class="exercise-picker" aria-labelledby="finishReviewTitle"><h2 id="finishReviewTitle">Review unfinished sets</h2><p id="finishReviewMessage"></p><div class="picker-results"><button type="button" class="primary" onclick="reviewPendingSets()">Review sets</button><button id="finishCompletedOnly" type="button" class="secondary" onclick="document.getElementById('finishReview').close();saveWorkout(true)">Save completed sets only</button><button type="button" class="secondary" onclick="document.getElementById('finishReview').close()">Keep working out</button></div></dialog>
 <dialog id="exercisePicker" class="exercise-picker" aria-labelledby="exercisePickerTitle">
 <div class="row between"><h2 id="exercisePickerTitle">Choose exercise</h2><button type="button" class="secondary" onclick="document.getElementById('exercisePicker').close()" aria-label="Close exercise picker">Close</button></div>
@@ -1380,7 +1391,7 @@ class="chart"
 
 <script src="exercise-images.js?v=2"></script>
 <script src="shark.js?v=3"></script>
-<script src="weight.js?v=14"></script>
+<script src="weight.js?v=16"></script>
 <script src="milestones.js?v=2"></script>
 <script src="progress-photos.js?v=1"></script>
 <script>
@@ -3312,6 +3323,41 @@ toast(
 
 
 function pendingWorkoutSets(){return activeExercises().flatMap(ex=>(db.draftWorkout?.exercises?.[ex]?.sets||[]).map((set,index)=>({ex,index,set}))).filter(({set})=>!set.confirmed&&(set.touched||(!set.prefilled&&set.reps!==""))&&(set.weight!==""||set.reps!==""));}
+function copyWorkoutDetails(session, inProgress=false){
+ if(!session)return;
+ const label=session.mode==="split"?"Body Part Split":"Full Body";
+ const parts=(session.bodyParts||[]).map(groupLabel).join(" + ");
+ const date=new Date(session.date).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"});
+ const lines=[`Rep Harbor — ${label} workout${inProgress?" (in progress)":""}`, date];
+ if(parts)lines.push(parts);
+ for(const exercise of session.exercises){
+  lines.push("",exercise.name);
+  const rows=(exercise.sets||[]).map((set,index)=>{
+   const weight=set.weight===""?"weight not entered":`${set.weight} lb`;
+   const reps=set.reps===""?"reps not entered":`${set.reps} reps`;
+   const status=inProgress&&!set.confirmed?" (unfinished)":"";
+   return `Set ${set.number??index+1}: ${weight} × ${reps}${status}`;
+  });
+  lines.push(...(rows.length?rows:["No sets logged"]));
+ }
+ copyDetailsText(lines.join("\n"),"Workout details");
+}
+function copyCurrentWorkout(){
+ const exercises=activeExercises();
+ if(!exercises.length){toast("Choose an exercise first");return;}
+ const pending=new Set(pendingWorkoutSets().map(item=>item.set));
+ const draft=db.draftWorkout;
+ copyWorkoutDetails({
+  date:draft?.startedAt||new Date().toISOString(),
+  mode:db.workoutMode,
+  bodyParts:db.workoutMode==="split"?db.splitGroups:[],
+  exercises:exercises.map(name=>({
+   name,
+   sets:(draft?.exercises?.[name]?.sets||[]).flatMap((set,index)=>
+    set.confirmed||pending.has(set)?[{...set,number:index+1}]:[]),
+  })),
+ },true);
+}
 function reviewPendingSets(){document.getElementById('finishReview').close();if(workoutEditing)toggleWorkoutEditor();const first=pendingWorkoutSets()[0];if(!first)return;const card=Array.from(document.querySelectorAll('#workout>details')).find(card=>card.dataset.currentExercise===first.ex);if(card){card.open=true;requestAnimationFrame(()=>{const row=document.getElementById(`set-${safeId(first.ex)}-${first.index}`);row?.scrollIntoView({block:'center'});row?.querySelector('[data-field="reps"]')?.focus();});}}
 let finishedSession=null;
 function showWorkoutSummary(session){
@@ -3524,12 +3570,13 @@ sessions.forEach(({session,index})=>{
  <span class="history-chevron" aria-hidden="true">›</span>
  </summary>
  <div class="history-detail">
- <div class="row between"><span class="muted">${escapeHTML(parts||(session.mode==="split"?"Selected muscles":"Whole body"))}</span><button type="button" class="secondary small" data-edit-session="${index}">Edit workout</button></div>
+ <div class="row between copy-actions"><span class="muted">${escapeHTML(parts||(session.mode==="split"?"Selected muscles":"Whole body"))}</span><div class="copy-actions"><button type="button" class="secondary small" data-copy-session="${index}">Copy workout</button><button type="button" class="secondary small" data-edit-session="${index}">Edit workout</button></div></div>
  ${exercises.map(ex=>`<div class="history-exercise"><strong>${escapeHTML(ex.name)}</strong><div class="history-sets">${(ex.sets||[]).map((set,i)=>`<span class="history-set"><span>Set ${i+1}</span><b>${escapeHTML(set.weight)} lb × ${escapeHTML(set.reps)}</b></span>`).join("")}</div></div>`).join("")}
  </div>`;
  el.appendChild(card);
 });
 el.querySelectorAll("[data-edit-session]").forEach(button=>button.addEventListener("click",()=>editSession(Number(button.dataset.editSession))));
+el.querySelectorAll("[data-copy-session]").forEach(button=>button.addEventListener("click",()=>copyWorkoutDetails(db.sessions[Number(button.dataset.copySession)])));
 }
 function editSession(index){
 const session=db.sessions[index];if(!session)return;
@@ -3817,6 +3864,25 @@ try{audioContext??=new (window.AudioContext||window.webkitAudioContext)();audioC
 document.querySelector(".rest-comic-caption").textContent=expand?"Catch your breath.":"Rest timer running.";clearInterval(timer);timerEnd=Date.now()+sec*1000;updateTimerDisplay();toast("Rest timer started");
 if(expand)maximizeRestTimer();
 timer=setInterval(()=>{if(Date.now()>=timerEnd)timerFinished();else updateTimerDisplay();},500);
+}
+
+async function copyDetailsText(text, label){
+ try{
+  if(navigator.clipboard?.writeText){
+   await navigator.clipboard.writeText(text);
+   toast(label+" copied");
+   return;
+  }
+ }catch(error){
+  // Clipboard permission can be denied even on an installed app.
+ }
+ const dialog=document.getElementById("copyDetailsDialog");
+ const field=document.getElementById("copyDetailsText");
+ document.getElementById("copyDetailsTitle").textContent=label;
+ field.value=text;
+ if(!dialog.open)dialog.showModal();
+ field.focus();
+ field.select();
 }
 
 function toast(t){

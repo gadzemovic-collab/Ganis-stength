@@ -115,9 +115,44 @@ function renderWeightChart(id,series,range){
  series.forEach(s=>{if(!s.points.length)return;svg+=`<polyline points="${s.points.map(p=>`${x(p.week)},${y(p.value)}`).join(' ')}" fill="none" stroke="${s.color}" stroke-width="${s.dashed?2:3}" ${s.dashed?'stroke-dasharray="6 5"':''}/>`;if(!s.dashed)s.points.forEach(p=>svg+=`<circle cx="${x(p.week)}" cy="${y(p.value)}" r="4" fill="${s.color}"><title>${escapeHTML(s.name)} · Week ${p.week}: ${p.value.toFixed(1)} lb</title></circle>`);});
  svg+='</svg>';el.innerHTML=svg+`<div class="weight-legend">${series.map(s=>`<span><i style="background:${s.color}"></i>${escapeHTML(s.name)}${s.dashed?' (dashed)':''}</span>`).join('')}</div>`;
 }
+function weighInCopyLine(entry){
+ return `${entry.date}: ${entry.weight} lb${entry.bodyFat!=null?` · ${entry.bodyFat}% body fat`:""}`;
+}
+function copyWeightTrackerDetails(){
+ const tracking=db.weightTracking;
+ const {plan}=tracking;
+ const entries=[...tracking.entries].sort((a,b)=>a.date.localeCompare(b.date));
+ if(!plan&&!entries.length)return;
+ const lines=["Rep Harbor — Weight Tracker"];
+ if(entries.length){
+  const first=entries[0],last=entries.at(-1);
+  lines.push("Latest weigh-in: "+weighInCopyLine(last));
+  if(entries.length>1)lines.push(`Change since ${first.date}: ${weightSigned(last.weight-first.weight)}`);
+ }
+ if(plan){
+  const rate=plan.rateUnit==="pounds"?`${plan.rate} lb/week`:`${plan.rate}% per week`;
+  const end=plan.endDate||weightDate(plan.startDate,plan.weeks);
+  const target=updatedWeightTarget(tracking,plan.weeks);
+  lines.push("",`Plan: ${plan.direction==="gain"?"Gain":"Lose"} ${rate}`,
+   `Started: ${plan.startDate} at ${plan.startWeight} lb`,
+   `End date: ${end}${Number.isFinite(target)?` · Target: ${target.toFixed(1)} lb`:""}`);
+  if(plan.startBF!=null)lines.push(`Starting body fat: ${plan.startBF}%`);
+  if(plan.goalBF!=null)lines.push(`Body fat target: ${plan.goalBF}%`);
+ }
+ if(entries.length){
+  lines.push("",`Logged weigh-ins (${entries.length})`);
+  for(const entry of entries)lines.push(weighInCopyLine(entry));
+ }
+ copyDetailsText(lines.join("\n"),"Weight tracker details");
+}
 function renderWeighInLog(){
  const tracking=db.weightTracking,entries=tracking.entries;
- document.getElementById('weeklyWeightLog').innerHTML=entries.length?entries.slice().reverse().map(entry=>`<div class="weekly-entry"><div class="row between"><strong>${escapeHTML(weightDateLabel(entry.date))}</strong><span><button class="secondary small" type="button" data-weight-edit="${escapeHTML(entry.date)}">Edit</button> <button class="secondary small" type="button" data-weight-delete="${escapeHTML(entry.date)}">Delete</button></span></div><p>${entry.weight.toFixed(1)} lb${entry.bodyFat!==null&&entry.bodyFat!==undefined?` · ${escapeHTML(entry.bodyFat)}% body fat`:''}${tracking.plan?weightAheadLabel(tracking.initialPlan||tracking.plan,entry):''}</p></div>`).join(''):'<p class="muted">Log your first weight above. A plan is optional.</p>';
+ document.getElementById('copyWeightDetails').disabled=!tracking.plan&&!entries.length;
+ document.getElementById('weeklyWeightLog').innerHTML=entries.length?entries.slice().reverse().map(entry=>`<div class="weekly-entry"><div class="row between"><strong>${escapeHTML(weightDateLabel(entry.date))}</strong><span class="copy-actions"><button class="secondary small" type="button" data-weight-copy="${escapeHTML(entry.date)}" aria-label="Copy weigh-in for ${escapeHTML(weightDateLabel(entry.date))}">Copy</button><button class="secondary small" type="button" data-weight-edit="${escapeHTML(entry.date)}">Edit</button><button class="secondary small" type="button" data-weight-delete="${escapeHTML(entry.date)}">Delete</button></span></div><p>${entry.weight.toFixed(1)} lb${entry.bodyFat!==null&&entry.bodyFat!==undefined?` · ${escapeHTML(entry.bodyFat)}% body fat`:''}${tracking.plan?weightAheadLabel(tracking.initialPlan||tracking.plan,entry):''}</p></div>`).join(''):'<p class="muted">Log your first weight above. A plan is optional.</p>';
+ document.querySelectorAll('[data-weight-copy]').forEach(button=>button.onclick=()=>{
+  const entry=db.weightTracking.entries.find(item=>item.date===button.dataset.weightCopy);
+  if(entry)copyDetailsText("Rep Harbor — Weigh-in\n"+weighInCopyLine(entry),"Weigh-in");
+ });
  document.querySelectorAll('[data-weight-edit]').forEach(button=>button.onclick=()=>editWeeklyWeight(button.dataset.weightEdit));document.querySelectorAll('[data-weight-delete]').forEach(button=>button.onclick=()=>deleteWeeklyWeight(button.dataset.weightDelete));
 }
 function captureWeighInDraft(){

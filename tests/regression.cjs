@@ -423,3 +423,95 @@ test('every built-in exercise has a unique two-pose illustration and text cues o
     'Press without snapping your knees straight.',
   ]);
 }, 'allow'));
+
+test('copies current, finished, and historical workout details as plain text offline', () => withPage(async (page, context) => {
+  await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');
+  await context.setOffline(true);
+  await page.reload();
+  await page.evaluate(() => {
+    window.copiedText = '';
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async text => { window.copiedText = text; } },
+    });
+  });
+  await page.getByRole('button', { name: /^Full Body/ }).first().click();
+  await page.evaluate(() => {
+    db.settings.autoRest = false;
+    saveDraftField('Leg Press', 0, 'weight', '185');
+    saveDraftField('Leg Press', 0, 'reps', '8');
+    confirmDraftSet('Leg Press', 0);
+    saveDraftField('Leg Press', 2, 'reps', '6');
+  });
+  const copied = () => page.evaluate(() => window.copiedText);
+  const before = await page.evaluate(() => localStorage.getItem(STORAGE_KEY));
+  await page.getByRole('button', { name: 'Copy current workout' }).click();
+  const current = await copied();
+  assert.match(current, /Full Body workout \(in progress\)/);
+  assert.match(current, /Leg Press\nSet 1: 185 lb × 8 reps\nSet 3: weight not entered × 6 reps \(unfinished\)/);
+  assert.doesNotMatch(current, /Set 2:/);
+  assert.equal(await page.evaluate(() => localStorage.getItem(STORAGE_KEY)), before);
+
+  await page.getByRole('button', { name: 'Finish workout', exact: true }).click();
+  await page.getByRole('button', { name: 'Save completed sets only' }).click();
+  await page.locator('#workoutSummary').getByRole('button', { name: 'Copy workout' }).click();
+  const finished = await copied();
+  assert.match(finished, /Leg Press\nSet 1: 185 lb × 8 reps/);
+  assert.doesNotMatch(finished, /unfinished|in progress/);
+  await page.getByRole('button', { name: 'View in History' }).click();
+  await page.locator('#historyList').getByRole('button', { name: 'Copy workout' }).click();
+  assert.equal(await copied(), finished);
+}, 'allow'));
+
+test('copies the weight plan and saved weigh-ins and offers selectable text when clipboard is denied', () => withPage(async page => {
+  await page.evaluate(() => {
+    window.copiedText = '';
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async text => { window.copiedText = text; } },
+    });
+    enterWeightTracker();
+  });
+  const copyAll = page.getByRole('button', { name: 'Copy weight details' });
+  assert.equal(await copyAll.isEnabled(), false);
+  await page.evaluate(() => {
+    const input = (id, value) => { document.getElementById(id).value = value; };
+    const submit = { preventDefault() {} };
+    input('weightStartDate', '2026-01-01');
+    input('weightStart', '190');
+    input('weightRateUnit', 'pounds');
+    input('weightRate', '1');
+    input('weightEndDate', '2026-03-26');
+    input('weightGoalBF', '18');
+    saveWeightPlan(submit);
+    input('weeklyWeightDate', '2026-01-04');
+    input('weeklyWeight', '185.5');
+    input('weeklyBF', '21');
+    saveWeeklyWeight(submit);
+    input('weeklyWeightDate', '2026-01-11');
+    input('weeklyWeight', '184.5');
+    saveWeeklyWeight(submit);
+    input('weeklyWeight', '999');
+    captureWeighInDraft();
+  });
+  await copyAll.click();
+  const copied = await page.evaluate(() => window.copiedText);
+  assert.match(copied, /Latest weigh-in: 2026-01-11: 184\.5 lb/);
+  assert.match(copied, /Plan: Lose 1 lb\/week/);
+  assert.match(copied, /Body fat target: 18%/);
+  assert.match(copied, /2026-01-04: 185\.5 lb · 21% body fat\n2026-01-11: 184\.5 lb/);
+  assert.doesNotMatch(copied, /999/);
+
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async () => { throw new DOMException('Denied for test', 'NotAllowedError'); };
+  });
+  const copyOne = page.getByRole('button', { name: /Copy weigh-in for/ }).last();
+  await copyOne.click();
+  const fallback = page.getByRole('dialog', { name: 'Weigh-in' });
+  await fallback.waitFor();
+  const field = fallback.getByRole('textbox', { name: 'Text to copy' });
+  assert.equal(await field.inputValue(), 'Rep Harbor — Weigh-in\n2026-01-04: 185.5 lb · 21% body fat');
+  assert.equal(await field.getAttribute('readonly'), '');
+  await fallback.getByRole('button', { name: 'Close' }).click();
+  assert.equal(await fallback.isVisible(), false);
+}));
