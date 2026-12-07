@@ -3323,25 +3323,58 @@ toast(
 
 
 function pendingWorkoutSets(){return activeExercises().flatMap(ex=>(db.draftWorkout?.exercises?.[ex]?.sets||[]).map((set,index)=>({ex,index,set}))).filter(({set})=>!set.confirmed&&(set.touched||(!set.prefilled&&set.reps!==""))&&(set.weight!==""||set.reps!==""));}
+function previousExercisesForCopy(workout){
+ const cutoff=Date.parse(workout.date);
+ const workoutIndex=db.sessions.indexOf(workout);
+ const names=new Set(workout.exercises.map(exercise=>exercise.name));
+ const previous=new Map();
+ const earlier=db.sessions.map((session,index)=>({session,index,time:Date.parse(session.date)}))
+  .filter(({index,time})=>time<cutoff||(time===cutoff&&index<workoutIndex))
+  .sort((a,b)=>b.time-a.time||b.index-a.index);
+ for(const {session} of earlier){
+  for(const exercise of session.exercises){
+   if(names.has(exercise.name)&&!previous.has(exercise.name)&&exercise.sets?.length){
+    previous.set(exercise.name,{date:session.date,sets:exercise.sets});
+   }
+  }
+  if(previous.size===names.size)break;
+ }
+ return previous;
+}
+function workoutCopyCell(value){
+ const text=String(value??"").replace(/[\t\r\n]+/g," ");
+ // Keep user-entered text as a single literal cell when pasted into a spreadsheet.
+ return typeof value!=="number"&&!Number.isFinite(Number(text))&&/^\s*[=+@-]/.test(text)?"'"+text:text;
+}
 function copyWorkoutDetails(session, inProgress=false){
  if(!session)return;
  const label=session.mode==="split"?"Body Part Split":"Full Body";
+ const workout=inProgress?label+" (in progress)":label;
  const parts=(session.bodyParts||[]).map(groupLabel).join(" + ");
  const date=new Date(session.date).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"});
- const lines=[`Rep Harbor — ${label} workout${inProgress?" (in progress)":""}`, date];
- if(parts)lines.push(parts);
+ const rows=[["Exercise","Set","Workout date","Weight (lb)","Reps",
+  "Previous date","Previous weight (lb)","Previous reps","Status","Workout","Body parts"]];
+ const previous=previousExercisesForCopy(session);
  for(const exercise of session.exercises){
-  lines.push("",exercise.name);
-  const rows=(exercise.sets||[]).map((set,index)=>{
-   const weight=set.weight===""?"weight not entered":`${set.weight} lb`;
-   const reps=set.reps===""?"reps not entered":`${set.reps} reps`;
-   const status=inProgress&&!set.confirmed?" (unfinished)":"";
-   return `Set ${set.number??index+1}: ${weight} × ${reps}${status}`;
-  });
-  lines.push(...(rows.length?rows:["No sets logged"]));
+  const sets=new Map((exercise.sets||[]).map((set,index)=>[set.number??index+1,set]));
+  const last=previous.get(exercise.name);
+  const lastDate=last?new Date(last.date).toLocaleDateString(undefined,{dateStyle:"medium"}):"";
+  const setNumbers=new Set(sets.keys());
+  last?.sets.forEach((_,index)=>setNumbers.add(index+1));
+  const ordered=[...setNumbers].sort((a,b)=>a-b);
+  if(!ordered.length)ordered.push("");
+  for(const number of ordered){
+   const current=sets.get(number);
+   const prior=last?.sets[number-1];
+   const status=current?(inProgress&&!current.confirmed?"Unfinished":"Completed"):(prior?"Previous set only":"Not logged");
+   rows.push([exercise.name,number,date,current?.weight,current?.reps,
+    prior?lastDate:"",prior?.weight,prior?.reps,status,workout,parts]);
+  }
  }
- copyDetailsText(lines.join("\n"),"Workout details");
+ const table=rows.map(row=>row.map(workoutCopyCell).join("\t")).join("\n");
+ copyDetailsText(table,"Workout details");
 }
+
 function copyCurrentWorkout(){
  const exercises=activeExercises();
  if(!exercises.length){toast("Choose an exercise first");return;}
