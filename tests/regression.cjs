@@ -424,7 +424,7 @@ test('every built-in exercise has a unique two-pose illustration and text cues o
   ]);
 }, 'allow'));
 
-test('copies a current, finished, and historical workout table offline', () => withPage(async (page, context) => {
+test('copies current, finished, and historical workout details as plain text offline', () => withPage(async (page, context) => {
   await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');
   await context.setOffline(true);
   await page.reload();
@@ -438,11 +438,6 @@ test('copies a current, finished, and historical workout table offline', () => w
   await page.getByRole('button', { name: /^Full Body/ }).first().click();
   await page.evaluate(() => {
     db.settings.autoRest = false;
-    db.sessions.push({
-      date: '2025-12-01T12:00:00Z',
-      mode: 'full',
-      exercises: [{ name: 'Leg Press', sets: [{ weight: 175, reps: 9 }] }],
-    });
     saveDraftField('Leg Press', 0, 'weight', '185');
     saveDraftField('Leg Press', 0, 'reps', '8');
     confirmDraftSet('Leg Press', 0);
@@ -451,28 +446,20 @@ test('copies a current, finished, and historical workout table offline', () => w
   const copied = () => page.evaluate(() => window.copiedText);
   const before = await page.evaluate(() => localStorage.getItem(STORAGE_KEY));
   await page.getByRole('button', { name: 'Copy current workout' }).click();
-  const current = (await copied()).split('\n').map(line => line.split('\t'));
-  assert.deepEqual(current[0], [
-    'Exercise', 'Set', 'Workout date', 'Weight (lb)', 'Reps', 'Previous date',
-    'Previous weight (lb)', 'Previous reps', 'Status', 'Workout', 'Body parts',
-  ]);
-  assert(current.every(row => row.length === current[0].length));
-  const legPressSets = current.filter(row => row[0] === 'Leg Press');
-  assert.deepEqual(legPressSets.map(([name, set, , ...details]) => [name, set, ...details]), [
-    ['Leg Press', '1', '185', '8', 'Dec 1, 2025', '175', '9', 'Completed', 'Full Body (in progress)', ''],
-    ['Leg Press', '3', '', '6', '', '', '', 'Unfinished', 'Full Body (in progress)', ''],
-  ]);
+  const current = await copied();
+  assert.match(current, /Full Body workout \(in progress\)/);
+  assert.match(current, /Leg Press\nSet 1: 185 lb × 8 reps\nSet 3: weight not entered × 6 reps \(unfinished\)/);
+  assert.doesNotMatch(current, /Set 2:/);
   assert.equal(await page.evaluate(() => localStorage.getItem(STORAGE_KEY)), before);
 
   await page.getByRole('button', { name: 'Finish workout', exact: true }).click();
   await page.getByRole('button', { name: 'Save completed sets only' }).click();
   await page.locator('#workoutSummary').getByRole('button', { name: 'Copy workout' }).click();
   const finished = await copied();
-  const finishedRow = finished.split('\n')[1].split('\t');
-  assert.deepEqual(finishedRow.slice(3, 10), ['185', '8', 'Dec 1, 2025', '175', '9', 'Completed', 'Full Body']);
-  assert.equal(finished.split('\n').length, 2);
+  assert.match(finished, /Leg Press\nSet 1: 185 lb × 8 reps/);
+  assert.doesNotMatch(finished, /unfinished|in progress/);
   await page.getByRole('button', { name: 'View in History' }).click();
-  await page.locator('#historyList details[open]').getByRole('button', { name: 'Copy workout' }).click();
+  await page.locator('#historyList').getByRole('button', { name: 'Copy workout' }).click();
   assert.equal(await copied(), finished);
 }, 'allow'));
 
@@ -527,37 +514,4 @@ test('copies the weight plan and saved weigh-ins and offers selectable text when
   assert.equal(await field.getAttribute('readonly'), '');
   await fallback.getByRole('button', { name: 'Close' }).click();
   assert.equal(await fallback.isVisible(), false);
-}));
-
-test('copying an older workout uses the most recent earlier record for each exercise', () => withPage(async page => {
-  await page.evaluate(() => {
-    const exercise = (name, weight, reps) => ({ name, sets: [{ weight, reps }] });
-    const session = (date, ...exercises) => ({ date: date + 'T12:00:00Z', mode: 'full', exercises });
-    window.copiedText = '';
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: { writeText: async text => { window.copiedText = text; } },
-    });
-    db.sessions = [
-      session('2025-12-04', exercise('Leg Press', 200, 8)),
-      session('2025-12-03', exercise('Leg Press', 190, 8), exercise('DB Curl', 30, 8)),
-      session('2025-11-26', exercise('DB Curl', 25, 10)),
-      session('2025-12-01', {
-        name: 'Leg Press',
-        sets: [{ weight: 180, reps: 9 }, { weight: 185, reps: 7 }],
-      }),
-      session('2025-11-24', exercise('Leg Press', 170, 10)),
-    ];
-    enterWorkout('full');
-    showScreen('history');
-  });
-  const workout = page.locator('.history-workout').filter({ has: page.locator('[data-copy-session="1"]') });
-  await workout.locator('summary').click();
-  await workout.getByRole('button', { name: 'Copy workout' }).click();
-  const rows = (await page.evaluate(() => window.copiedText)).split('\n').map(line => line.split('\t'));
-  assert.deepEqual(rows.slice(1).map(([name, set, , ...details]) => [name, set, ...details]), [
-    ['Leg Press', '1', '190', '8', 'Dec 1, 2025', '180', '9', 'Completed', 'Full Body', ''],
-    ['Leg Press', '2', '', '', 'Dec 1, 2025', '185', '7', 'Previous set only', 'Full Body', ''],
-    ['DB Curl', '1', '30', '8', 'Nov 26, 2025', '25', '10', 'Completed', 'Full Body', ''],
-  ]);
 }));
