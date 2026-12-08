@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'rep-harbor-';
-const CACHE = CACHE_PREFIX + 'v86';
+const CACHE = CACHE_PREFIX + 'v87';
 const ASSETS = [
   './', './index.html', './shark.js?v=3', './shark-frames.json?v=1',
   './female-shark-sheet.webp?v=1', './female-shark.webp?v=1',
