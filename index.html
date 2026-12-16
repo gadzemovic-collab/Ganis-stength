@@ -1876,11 +1876,36 @@ return null;
 
 }
 
+function recommendedSets(ex, sets){
+ const goals=sets.map(set=>({weight:set?.weight??"",reps:set?.reps??""}));
+ const valid=goals.filter(set=>String(set.weight).trim()!=="" && Number.isFinite(Number(set.weight)) && Number(set.weight)>=0 && Number.isInteger(Number(set.reps)) && Number(set.reps)>0);
+ if(!valid.length)return goals;
+ // Progress the heaviest load. Keep lighter ramp-up and back-off sets as logged.
+ const load=Math.max(...valid.map(set=>Number(set.weight)));
+ const working=valid.filter(set=>Number(set.weight)===load);
+ const [low,high]=target(ex).split("–").map(Number);
+ const step=Number(db.settings.weightStep);
+ if(load>0 && working.every(set=>Number(set.reps)>=high) && [2.5,5,10].includes(step)){
+  for(const set of working){set.weight=load+step;set.reps=low;}
+ }else{
+  const fewest=Math.min(...working.map(set=>Number(set.reps)));
+  const next=working.find(set=>Number(set.reps)===fewest);
+  if(fewest<high || load===0)next.reps=fewest+1;
+ }
+ return goals;
+}
+
 function setComparisonHTML(ex,set,index){
- const previous=lastSessionForExercise(ex)?.sets?.[index];
+ const historySets=lastSessionForExercise(ex)?.sets||[];
+ const previous=historySets[index];
  const reuse=index>0&&!set.confirmed?`<button type="button" class="reuse-set" data-copy-exercise="${escapeHTML(ex)}" data-copy-set="${index}">Use set ${index}</button>`:"";
  const last=previous?`<span>Last time: ${escapeHTML(previous.weight)} lb × ${escapeHTML(previous.reps)}</span>`:"<span>No previous set</span>";
- if(!set.confirmed)return last+reuse;
+ if(!set.confirmed){
+  const goal=recommendedSets(ex,historySets)[index];
+  const suggested=goal && String(goal.weight).trim()!=="" && Number.isFinite(Number(goal.weight)) && Number(goal.weight)>=0 && Number.isInteger(Number(goal.reps)) && Number(goal.reps)>0
+   ? `<strong>Suggested: ${escapeHTML(goal.weight)} lb × ${escapeHTML(goal.reps)}</strong>` : "";
+  return last+suggested+reuse;
+ }
  const weight=Number(set.weight),reps=Number(set.reps);
  if(!Number.isFinite(weight)||weight<0||!Number.isInteger(reps)||reps<1)return last+reuse;
  const history=db.sessions.flatMap(session=>(session.exercises||[]).filter(item=>item.name===ex).flatMap(item=>item.sets||[]));
@@ -1915,11 +1940,12 @@ const previous=
 lastSessionForExercise(ex);
 
 
+const suggestions=recommendedSets(ex,previous?.sets||[]);
 const sets=
 Array.from({length:previous?.sets?.length||3},(_,j)=>{
 
 const prior=
-previous?.sets?.[j];
+suggestions[j];
 
 
 return{
@@ -2919,7 +2945,7 @@ year:"numeric"
 previousNote=`
 
 <div class="prefill-note">
-Prefilled from ${date} workout — update or confirm each set
+Targets based on your ${date} workout. Edit each set to match what you lift.
 </div>
 
 `;
